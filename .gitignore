@@ -2,6 +2,11 @@
 .env
 .env.local
 .env.bak
+*.jks
+*.keystore
+key.properties
+google-services.json
+logs/
 
 # Deployment Archives
 *.zip

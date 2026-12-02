@@ -156,6 +156,14 @@ try {
                     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP
                 )");
 
+                $pdo->exec("CREATE TABLE IF NOT EXISTS `system_settings` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT,
+                    `setting_key` TEXT UNIQUE NOT NULL,
+                    `setting_value` TEXT NOT NULL,
+                    `description` TEXT NULL,
+                    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP
+                )");
+
                 // Seed test user and astrologer if empty
                 $cnt = $pdo->query("SELECT COUNT(*) FROM astrologers")->fetchColumn();
                 if ($cnt == 0) {

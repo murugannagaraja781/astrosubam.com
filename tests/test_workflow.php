@@ -2,7 +2,7 @@
 // tests/test_workflow.php - Fast Automated Workflow Diagnostic for AI Agents & Developers
 declare(strict_types=1);
 
-$baseUrl = 'https://subam.navanagari.com/api';
+$baseUrl = 'https://astrosubam.com/api';
 
 function runApi(string $method, string $endpoint, array $data = []): array {
     global $baseUrl;

@@ -178,6 +178,7 @@ try {
 } catch (\Throwable $t) {}
 
 require_once __DIR__ . '/../../helpers/AgoraToken.php';
+require_once __DIR__ . '/../../helpers/FCM.php';
 
 $userToken = AgoraToken::generateUserToken($channelName, $userId);
 $astroToken = AgoraToken::generateAstroToken($channelName, $astrologerId);
@@ -196,6 +197,18 @@ if ($driver === 'sqlite') {
     $ins->execute([$sessionId, $userId, $astrologerId, $type, $channelName, $userToken, $astroToken, $rate]);
 }
 
+$fcmResult = ['success' => true, 'mode' => 'skipped'];
+try {
+    $fcmResult = FCM::sendIncomingCallToAstrologer($astrologerId, [
+        'session_id'   => $sessionId,
+        'channel_name' => $channelName,
+        'user_id'      => $userId,
+        'user_name'    => $userName,
+        'type'         => $type,
+        'rate_per_min' => $rate
+    ]);
+} catch (\Throwable $e) {}
+
 Response::json(true, "Consultation request placed! Ringing astrologer...", [
     'session_id'          => $sessionId,
     'channel_name'        => $channelName,
@@ -211,6 +224,7 @@ Response::json(true, "Consultation request placed! Ringing astrologer...", [
     'agora_astro_token'   => $astroToken,
     'agora_user_uid'      => $userUid,
     'agora_astro_uid'     => $astroUid,
-    'timeout_seconds'     => 30
+    'timeout_seconds'     => 30,
+    'fcm'                 => $fcmResult
 ], 201);
 

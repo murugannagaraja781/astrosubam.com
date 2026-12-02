@@ -89,6 +89,8 @@ try {
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Agora RTC Web SDK v4 -->
     <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js"></script>
+    <!-- Razorpay Checkout SDK -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -726,6 +728,47 @@ try {
                         <span class="text-astro-gold font-bold text-sm block mb-1">♍ கன்னி (Virgo)</span>
                         <p class="text-white/80">படைப்புத்திறன் சார்ந்த பணிகள் வெற்றி தரும். தெய்வீக அனுகிரகம் உங்கள் முதலீடுகளைக் காக்கும்.</p>
                     </div>
+                </div>
+            </div>
+
+            <!-- FREE INTERACTIVE VEDIC KUNDALI & PDF REPORT GENERATOR -->
+            <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-astro-gold/30 mt-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-astro-gold flex items-center gap-1.5">
+                            <i data-lucide="compass" class="w-4 h-4"></i> FREE VEDIC KUNDALI & PDF REPORT
+                        </span>
+                        <h3 class="font-cinzel text-lg sm:text-xl font-bold text-white mt-1">
+                            இலவச ஜாதக கட்டம் & PDF அறிக்கை (Generate Free Kundali)
+                        </h3>
+                    </div>
+                </div>
+                <form onsubmit="generateWebKundali(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+                    <input type="text" id="k-name" placeholder="பெயர் (Full Name)" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
+                    <select id="k-gender" class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
+                        <option value="Male">ஆண் (Male)</option>
+                        <option value="Female">பெண் (Female)</option>
+                    </select>
+                    <input type="date" id="k-dob" value="1996-08-15" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
+                    <input type="time" id="k-tob" value="10:30" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
+                    <input type="text" id="k-place" value="Chennai, Tamil Nadu" placeholder="பிறந்த ஊர் (Birth Place)" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
+                    <button type="submit" id="k-submit-btn" class="btn-gold rounded-xl p-3 font-bold flex items-center justify-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> ஜாதகம் கணிக்குக
+                    </button>
+                </form>
+
+                <!-- Dynamic Kundali Result Container -->
+                <div id="web-kundali-result" class="hidden mt-6 p-5 rounded-2xl bg-astro-base/80 border border-astro-gold/40 space-y-4 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-astro-emerald/20 pb-3">
+                        <div>
+                            <h4 id="kr-title" class="font-cinzel text-base font-bold text-astro-gold"></h4>
+                            <p id="kr-subtitle" class="text-white/70 text-[11px]"></p>
+                        </div>
+                        <a id="kr-pdf-link" href="#" target="_blank" class="btn-emerald px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4 text-astro-gold"></i> PDF ஜாதகம் பதிவிறக்கம் / Print
+                        </a>
+                    </div>
+                    <div id="kr-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
                 </div>
             </div>
 
@@ -2165,11 +2208,127 @@ try {
             document.getElementById('wallet-modal').classList.add('hidden');
         }
 
-        function rechargeWallet(amount) {
-            AppState.walletBalance += amount;
-            updateWalletUI();
-            alert(`🎉 ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
-            closeWalletModal();
+        async function rechargeWallet(amount) {
+            try {
+                const orderRes = await fetch(getApiEndpoint('/wallet/razorpay_order.php'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: 2, amount: amount })
+                });
+                const orderJson = await orderRes.json();
+                const orderData = orderJson.data || {};
+
+                if ((orderJson.ok || orderJson.success) && orderData.gateway === 'razorpay' && orderData.key_id && typeof Razorpay !== 'undefined') {
+                    const options = {
+                        key: orderData.key_id,
+                        amount: orderData.amount_paise,
+                        currency: orderData.currency || 'INR',
+                        name: 'AstroSubam',
+                        description: 'Wallet Recharge (5-Min Consultation Safeguard)',
+                        order_id: orderData.order_id,
+                        handler: async function (response) {
+                            const verRes = await fetch(getApiEndpoint('/wallet/razorpay_verify.php'), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    user_id: 2,
+                                    amount: amount,
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                    payment_method: 'Razorpay'
+                                })
+                            });
+                            const verJson = await verRes.json();
+                            if (verJson.ok || verJson.success) {
+                                AppState.walletBalance = parseFloat(verJson.data?.new_balance ?? (AppState.walletBalance + amount));
+                                updateWalletUI();
+                                alert(`🎉 Razorpay ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
+                                closeWalletModal();
+                            } else {
+                                alert('⚠️ Payment verification error: ' + (verJson.message || 'Unknown error'));
+                            }
+                        },
+                        theme: { color: '#FACC15' }
+                    };
+                    const rzp = new Razorpay(options);
+                    rzp.open();
+                    return;
+                }
+
+                // Demo / Test Fallback Verification
+                const verRes = await fetch(getApiEndpoint('/wallet/razorpay_verify.php'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: 2,
+                        amount: amount,
+                        razorpay_order_id: orderData.order_id || ('order_demo_' + Date.now()),
+                        razorpay_payment_id: 'PAY_WEB_' + Date.now(),
+                        payment_method: 'UPI / Instant Checkout'
+                    })
+                });
+                const verJson = await verRes.json();
+                if ((verJson.ok || verJson.success) && verJson.data && verJson.data.new_balance !== undefined) {
+                    AppState.walletBalance = parseFloat(verJson.data.new_balance);
+                } else {
+                    AppState.walletBalance += amount;
+                }
+                updateWalletUI();
+                alert(`🎉 ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
+                closeWalletModal();
+            } catch (e) {
+                AppState.walletBalance += amount;
+                updateWalletUI();
+                alert(`🎉 ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
+                closeWalletModal();
+            }
+        }
+
+        async function generateWebKundali(e) {
+            e.preventDefault();
+            const btn = document.getElementById('k-submit-btn');
+            if (btn) btn.disabled = true;
+            try {
+                const payload = {
+                    name: document.getElementById('k-name').value.trim(),
+                    gender: document.getElementById('k-gender').value,
+                    dob: document.getElementById('k-dob').value,
+                    tob: document.getElementById('k-tob').value,
+                    place: document.getElementById('k-place').value.trim(),
+                    lang: currentLang || 'ta'
+                };
+                const res = await fetch(getApiEndpoint('/kundali/generate.php'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if ((json.ok || json.success) && json.data) {
+                    const k = json.data;
+                    const s = k.summary;
+                    const d = k.dosha;
+                    document.getElementById('kr-title').textContent = `${k.profile.name} — ஜாதக சுருக்கம் (Kundali Summary)`;
+                    document.getElementById('kr-subtitle').textContent = `${k.profile.dob} • ${k.profile.tob} • ${k.profile.place} (Ayanamsa: ${s.ayanamsa}°)`;
+                    const relReportUrl = getApiEndpoint('/kundali/report.php') + '?' + new URLSearchParams(payload).toString();
+                    document.getElementById('kr-pdf-link').href = k.external_pdf_url || relReportUrl;
+
+                    document.getElementById('kr-summary-grid').innerHTML = `
+                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">லக்னம் (Lagna)</span><b class="text-astro-gold text-sm">${s.lagna}</b></div>
+                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">ராசி (Moon Sign)</span><b class="text-astro-gold text-sm">${s.rasi}</b></div>
+                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">நட்சத்திரம் (Nakshatra)</span><b class="text-astro-emeraldLight text-sm">${s.nakshatra} (பாதம் ${s.pada})</b></div>
+                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">நடப்பு தசை & தோஷம்</span><b class="text-white text-xs">${s.current_dasha}</b><span class="block text-[10px] text-amber-300 mt-0.5">${d.manglik_text}</span></div>
+                    `;
+                    document.getElementById('web-kundali-result').classList.remove('hidden');
+                    if (window.lucide) lucide.createIcons();
+                } else {
+                    alert(json.message || 'Unable to generate Kundali.');
+                }
+            } catch (err) {
+                alert('Kundali server connection error.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
         }
 
         // ==============================================

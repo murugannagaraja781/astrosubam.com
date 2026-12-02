@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $ftpHost = $argv[1] ?? '217.21.94.159';
 $ftpPort = isset($argv[2]) ? (int)$argv[2] : 21;
-$ftpUser = $argv[3] ?? 'u170490412.subam.navanagari.com';
+$ftpUser = $argv[3] ?? 'u170490412.astrosubam.com';
 $ftpPass = $argv[4] ?? 'aGreen@2026a';
 $targetDir = $argv[5] ?? 'public_html';
 
@@ -53,6 +53,10 @@ $items = [
     'index.php',
     '.htaccess',
     '.env',
+    'privacy.php',
+    'terms.php',
+    'refund.php',
+    'delete_account.php',
     'assets',
     'api',
     'admin',
@@ -60,6 +64,7 @@ $items = [
     'config',
     'database',
     'helpers',
+    'uploads',
     'AstroSubam.apk'
 ];
 
@@ -134,6 +139,7 @@ foreach ($items as $item) {
 
 echo "\n========================================================\n";
 echo "🎉 DEPLOYMENT 100% COMPLETE!\n";
-echo "🌐 Live Production URL: http://subam.navanagari.com/\n";
-echo "🧙‍♂️ Astrologer Dashboard: http://subam.navanagari.com/astrologer/\n";
+echo "🌐 Live Production URL: https://astrosubam.com/\n";
+echo "🧙‍♂️ Astrologer Dashboard: https://astrosubam.com/astrologer/\n";
+echo "🛡️ Super Admin Dashboard: https://astrosubam.com/admin/\n";
 echo "========================================================\n";

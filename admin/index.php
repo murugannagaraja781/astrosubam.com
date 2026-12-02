@@ -396,12 +396,19 @@ $db = getDb();
 $toastMessage = '';
 $toastType = 'success';
 
-// 1. Action: Update Agora RTC Settings
+// 1. Action: Update Agora RTC & Gateway Settings
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_agora'])) {
     $appId = trim($_POST['agora_app_id'] ?? '');
     $appCert = trim($_POST['agora_app_certificate'] ?? '');
     $expire = trim($_POST['agora_token_expire_seconds'] ?? '3600');
     $prefix = trim($_POST['agora_channel_prefix'] ?? 'astrosubam_');
+
+    $rzpKey = trim($_POST['razorpay_key_id'] ?? '');
+    $rzpSecret = trim($_POST['razorpay_key_secret'] ?? '');
+    $rzpMode = trim($_POST['razorpay_mode'] ?? 'test');
+    $fcmServerKey = trim($_POST['firebase_server_key'] ?? '');
+    $astroApiUid = trim($_POST['astrologyapi_user_id'] ?? '');
+    $astroApiKey = trim($_POST['astrologyapi_key'] ?? '');
 
     if (!empty($appId)) {
         Settings::set('agora_app_id', $appId, 'Agora RTC App ID');
@@ -410,7 +417,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_agora'])) {
         }
         Settings::set('agora_token_expire_seconds', $expire, 'Token Expiry');
         Settings::set('agora_channel_prefix', $prefix, 'Channel Prefix');
-        $toastMessage = '✅ Agora RTC அமைப்புகள் வெற்றிகரமாக சேமிக்கப்பட்டன!';
+
+        if ($rzpKey !== '') Settings::set('razorpay_key_id', $rzpKey, 'Razorpay Key ID');
+        if ($rzpSecret !== '') Settings::set('razorpay_key_secret', $rzpSecret, 'Razorpay Key Secret');
+        Settings::set('razorpay_mode', in_array($rzpMode, ['test', 'live'], true) ? $rzpMode : 'test', 'Razorpay Mode');
+        if ($fcmServerKey !== '') Settings::set('firebase_server_key', $fcmServerKey, 'Firebase FCM Server Key');
+        if ($astroApiUid !== '') Settings::set('astrologyapi_user_id', $astroApiUid, 'AstrologyAPI User ID');
+        if ($astroApiKey !== '') Settings::set('astrologyapi_key', $astroApiKey, 'AstrologyAPI Key');
+
+        $toastMessage = '✅ Agora RTC, Razorpay & System அமைப்புகள் வெற்றிகரமாக சேமிக்கப்பட்டன!';
     } else {
         $toastMessage = '❌ Agora App ID அவசியமானது.';
         $toastType = 'error';
@@ -588,6 +603,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_env_visual'])) {
     $smsTemplate = trim($_POST['PING4SMS_TEMPLATE_ID'] ?? '');
 
     $jwtSecret = trim($_POST['JWT_SECRET'] ?? 'astrosubam_super_secure_divine_secret_key_2026');
+    $rzpKeyEnv = trim($_POST['RAZORPAY_KEY_ID'] ?? Settings::get('razorpay_key_id', ''));
+    $rzpSecEnv = trim($_POST['RAZORPAY_KEY_SECRET'] ?? Settings::get('razorpay_key_secret', ''));
+    $rzpModeEnv = trim($_POST['RAZORPAY_MODE'] ?? Settings::get('razorpay_mode', 'test'));
+    $fcmKeyEnv = trim($_POST['FIREBASE_SERVER_KEY'] ?? Settings::get('firebase_server_key', ''));
+    $astroUidEnv = trim($_POST['ASTROLOGYAPI_USER_ID'] ?? Settings::get('astrologyapi_user_id', ''));
+    $astroKeyEnv = trim($_POST['ASTROLOGYAPI_KEY'] ?? Settings::get('astrologyapi_key', ''));
 
     $newEnvContent = "# ==============================================\n" .
         "# ASTROSUBAM ENVIRONMENT CONFIGURATION\n" .
@@ -609,6 +630,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_env_visual'])) {
         "PING4SMS_SENDER_ID={$smsSender}\n" .
         "PING4SMS_ROUTE={$smsRoute}\n" .
         "PING4SMS_TEMPLATE_ID={$smsTemplate}\n\n" .
+        "# Payment, Push Notifications & AstrologyAPI\n" .
+        "RAZORPAY_KEY_ID={$rzpKeyEnv}\n" .
+        "RAZORPAY_KEY_SECRET={$rzpSecEnv}\n" .
+        "RAZORPAY_MODE={$rzpModeEnv}\n" .
+        "FIREBASE_SERVER_KEY={$fcmKeyEnv}\n" .
+        "ASTROLOGYAPI_USER_ID={$astroUidEnv}\n" .
+        "ASTROLOGYAPI_KEY={$astroKeyEnv}\n\n" .
         "# Security & Tokens\n" .
         "JWT_SECRET={$jwtSecret}\n";
 
@@ -815,6 +843,12 @@ $agoraAppId = Settings::get('agora_app_id', '');
 $agoraAppCert = Settings::get('agora_app_certificate', '');
 $agoraExpire = Settings::get('agora_token_expire_seconds', '3600');
 $agoraPrefix = Settings::get('agora_channel_prefix', 'astrosubam_');
+$razorpayKeyId = Settings::get('razorpay_key_id', '');
+$razorpayKeySecret = Settings::get('razorpay_key_secret', '');
+$razorpayMode = Settings::get('razorpay_mode', 'test');
+$firebaseServerKey = Settings::get('firebase_server_key', '');
+$astroApiUserId = Settings::get('astrologyapi_user_id', '');
+$astroApiKey = Settings::get('astrologyapi_key', '');
 
 // .env File Parser for Visual Editor
 $envRaw = file_exists($envFilePath) ? (string)file_get_contents($envFilePath) : '';
@@ -1769,6 +1803,47 @@ $activeTab = $_GET['tab'] ?? 'overview';
                         <div>
                             <label class="block font-semibold text-white/80 mb-1">சேனல் முன்னொட்டு (Channel Prefix)</label>
                             <input type="text" name="agora_channel_prefix" value="<?= htmlspecialchars($agoraPrefix) ?>" required class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white focus:outline-none focus:border-astro-gold">
+                        </div>
+                    </div>
+
+                    <hr class="border-astro-border my-2">
+                    <h4 class="font-cinzel text-sm font-bold text-astro-gold flex items-center gap-2 pt-1">
+                        <i data-lucide="credit-card" class="w-4 h-4"></i> Razorpay Payment Gateway (Wallet Top-up)
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block font-semibold text-white/80 mb-1">Razorpay Key ID (rzp_test_... / rzp_live_...)</label>
+                            <input type="text" name="razorpay_key_id" value="<?= htmlspecialchars($razorpayKeyId) ?>" placeholder="rzp_live_xxxxxxxxxxxxxx" class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white font-mono focus:outline-none focus:border-astro-gold">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-white/80 mb-1">Gateway Mode</label>
+                            <select name="razorpay_mode" class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white focus:outline-none focus:border-astro-gold">
+                                <option value="test" <?= $razorpayMode === 'test' ? 'selected' : '' ?>>Test / Sandbox</option>
+                                <option value="live" <?= $razorpayMode === 'live' ? 'selected' : '' ?>>Live Production</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-white/80 mb-1">Razorpay Key Secret</label>
+                        <input type="password" name="razorpay_key_secret" value="<?= htmlspecialchars($razorpayKeySecret) ?>" placeholder="••••••••••••••••••••••••" class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white font-mono focus:outline-none focus:border-astro-gold">
+                    </div>
+
+                    <hr class="border-astro-border my-2">
+                    <h4 class="font-cinzel text-sm font-bold text-astro-emerald flex items-center gap-2 pt-1">
+                        <i data-lucide="bell-ring" class="w-4 h-4"></i> Firebase FCM & AstrologyAPI PDF (Optional)
+                    </h4>
+                    <div>
+                        <label class="block font-semibold text-white/80 mb-1">Firebase FCM Server Key (Incoming Call Ringing Push)</label>
+                        <input type="password" name="firebase_server_key" value="<?= htmlspecialchars($firebaseServerKey) ?>" placeholder="AAAA..." class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white font-mono focus:outline-none focus:border-astro-gold">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-white/80 mb-1">AstrologyAPI User ID</label>
+                            <input type="text" name="astrologyapi_user_id" value="<?= htmlspecialchars($astroApiUserId) ?>" placeholder="Optional PDF API User ID" class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white font-mono focus:outline-none focus:border-astro-gold">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-white/80 mb-1">AstrologyAPI Key</label>
+                            <input type="password" name="astrologyapi_key" value="<?= htmlspecialchars($astroApiKey) ?>" placeholder="Optional PDF API Key" class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white font-mono focus:outline-none focus:border-astro-gold">
                         </div>
                     </div>
 

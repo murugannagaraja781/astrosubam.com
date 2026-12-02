@@ -100,7 +100,7 @@ declare(strict_types=1);
                 <section>
                     <h2><i data-lucide="check-circle" class="w-5 h-5 text-astro-gold"></i> 1. Acceptance of Terms (விதிமுறைகளை ஏற்றுக்கொள்ளுதல்)</h2>
                     <p>
-                        By downloading, installing, or accessing the <strong>AstroSubam Mobile Application</strong> (available on Google Play) or accessing <strong>https://subam.navanagari.com</strong>, you agree to be bound by these Terms and Conditions and our Privacy Policy. If you do not agree, please do not use the services.
+                        By downloading, installing, or accessing the <strong>AstroSubam Mobile Application</strong> (available on Google Play) or accessing <strong>https://astrosubam.com</strong>, you agree to be bound by these Terms and Conditions and our Privacy Policy. If you do not agree, please do not use the services.
                     </p>
                 </section>
 
@@ -149,7 +149,7 @@ declare(strict_types=1);
                 <section>
                     <h2><i data-lucide="shield-off" class="w-5 h-5 text-astro-gold"></i> 6. Account Deletion (Google Play Compliance)</h2>
                     <p>
-                        You have the right to terminate your account and request complete erasure of your personal data at any time via our web resource at <a href="delete_account.php" class="text-astro-emerald underline">https://subam.navanagari.com/delete_account.php</a> or directly from the in-app profile screen.
+                        You have the right to terminate your account and request complete erasure of your personal data at any time via our web resource at <a href="delete_account.php" class="text-astro-emerald underline">https://astrosubam.com/delete_account.php</a> or directly from the in-app profile screen.
                     </p>
                 </section>
 

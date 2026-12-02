@@ -9,7 +9,7 @@ if (!file_exists($localPath)) {
 }
 
 $conn = @ftp_connect('217.21.94.159', 21, 30);
-if (!$conn || !@ftp_login($conn, 'u170490412.subam.navanagari.com', 'aGreen@2026a')) {
+if (!$conn || !@ftp_login($conn, 'u170490412.astrosubam.com', 'aGreen@2026a')) {
     echo "❌ FTP login failed\n";
     exit(1);
 }

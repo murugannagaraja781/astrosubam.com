@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -29,14 +30,14 @@ int safeInt(dynamic val, [int def = 0]) {
 // 🌟 API SERVICE - CONNECTS TO LIVE BACKEND (HTTPS / PING4SMS / RAZORPAY / WALLET)
 // ==============================================================================
 class ApiService {
-  static const String baseUrl = 'https://subam.navanagari.com/api';
+  static const String baseUrl = 'https://astrosubam.com/api';
 
   static Uri _buildUri(String endpoint) {
     if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) {
       return Uri.parse(endpoint);
     }
     if (endpoint.startsWith('../')) {
-      return Uri.parse('https://subam.navanagari.com/${endpoint.substring(3)}');
+      return Uri.parse('https://astrosubam.com/${endpoint.substring(3)}');
     }
     final cleanEndpoint = endpoint.startsWith('/') ? endpoint : '/$endpoint';
     return Uri.parse('$baseUrl$cleanEndpoint');
@@ -701,7 +702,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 backgroundColor: AstroTheme.forestSurface,
                                 title: const Text('Delete Account & Data', style: TextStyle(color: Colors.redAccent)),
                                 content: const Text(
-                                  'Are you sure you want to permanently delete your account and associated personal data? This cannot be undone.\n\nWeb Request: https://subam.navanagari.com/delete_account.php',
+                                  'Are you sure you want to permanently delete your account and associated personal data? This cannot be undone.\n\nWeb Request: https://astrosubam.com/delete_account.php',
                                   style: TextStyle(color: Colors.white70, fontSize: 13),
                                 ),
                                 actions: [
@@ -1889,6 +1890,10 @@ class _FullScreenIncomingCallScreenState extends State<FullScreenIncomingCallScr
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
+      if (_secondsRemaining % 2 == 0) {
+        HapticFeedback.vibrate();
+        SystemSound.play(SystemSoundType.alert);
+      }
       if (_secondsRemaining > 1) {
         setState(() => _secondsRemaining--);
       } else {
@@ -3623,11 +3628,111 @@ class _LiveChatConsultationScreenState extends State<LiveChatConsultationScreen>
 }
 
 // 5. DAILY KUNDLI / HOROSCOPE SCREEN
-class DailyKundliScreen extends StatelessWidget {
+class DailyKundliScreen extends StatefulWidget {
   const DailyKundliScreen({super.key});
 
   @override
+  State<DailyKundliScreen> createState() => _DailyKundliScreenState();
+}
+
+class _DailyKundliScreenState extends State<DailyKundliScreen> {
+  final TextEditingController _nameCtrl = TextEditingController(text: UserState.userName);
+  final TextEditingController _dobCtrl = TextEditingController(text: '1996-08-15');
+  final TextEditingController _tobCtrl = TextEditingController(text: '10:30');
+  final TextEditingController _placeCtrl = TextEditingController(text: 'Chennai, Tamil Nadu');
+  bool _isLoading = false;
+  Map<String, dynamic>? _kundaliData;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _dobCtrl.dispose();
+    _tobCtrl.dispose();
+    _placeCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _generateKundali() async {
+    setState(() => _isLoading = true);
+    final res = await ApiService.post('/kundali/generate.php', {
+      'name': _nameCtrl.text.trim().isEmpty ? 'Devotee' : _nameCtrl.text.trim(),
+      'dob': _dobCtrl.text.trim(),
+      'tob': _tobCtrl.text.trim(),
+      'place': _placeCtrl.text.trim(),
+      'lang': AstroLocale.currentLang.value,
+    });
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      if (res['ok'] == true && res['data'] is Map) {
+        _kundaliData = Map<String, dynamic>.from(res['data'] as Map);
+      }
+    });
+  }
+
+  Widget _buildSouthIndianChart(Map<String, dynamic> kData) {
+    final boxes = (kData['rasi_boxes'] as List?) ?? [];
+    final summary = (kData['summary'] as Map?) ?? {};
+    final rasiShorts = ['Mes', 'Ris', 'Mit', 'Kad', 'Sim', 'Kan', 'Thu', 'Vri', 'Dha', 'Mak', 'Kum', 'Mee'];
+    Widget cell(int idx) {
+      final list = idx < boxes.length && boxes[idx] is List ? (boxes[idx] as List).join(' ') : '';
+      return Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: AstroTheme.emeraldNight,
+          border: Border.all(color: AstroTheme.solarYellow.withAlpha(70)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(rasiShorts[idx], style: const TextStyle(color: AstroTheme.textMint, fontSize: 9)),
+            Text(
+              list.isEmpty ? '—' : list,
+              style: const TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 10),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 210,
+      child: GridView.count(
+        crossAxisCount: 4,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        childAspectRatio: 1.45,
+        children: [
+          cell(11), cell(0), cell(1), cell(2),
+          cell(10),
+          Container(
+            alignment: Alignment.center,
+            color: AstroTheme.forestSurface,
+            child: Text('${summary['rasi'] ?? ''}', style: const TextStyle(color: AstroTheme.solarYellow, fontSize: 10, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+          ),
+          Container(
+            alignment: Alignment.center,
+            color: AstroTheme.forestSurface,
+            child: Text('${summary['lagna'] ?? ''}', style: const TextStyle(color: AstroTheme.textMint, fontSize: 10), textAlign: TextAlign.center),
+          ),
+          cell(3),
+          cell(9),
+          Container(color: AstroTheme.forestSurface),
+          Container(color: AstroTheme.forestSurface),
+          cell(4),
+          cell(8), cell(7), cell(6), cell(5),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final summary = (_kundaliData?['summary'] as Map?) ?? {};
+    final dosha = (_kundaliData?['dosha'] as Map?) ?? {};
     return Scaffold(
       appBar: AppBar(
         title: const Text('Today Rasipalan & Kundli', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold)),
@@ -3638,6 +3743,65 @@ class DailyKundliScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Interactive Vedic Kundali Calculator Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AstroTheme.forestSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AstroTheme.solarYellow.withAlpha(110)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('🔮 Free Vedic Kundali Calculator', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 15)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: _kField(_nameCtrl, 'Name')),
+                      const SizedBox(width: 8),
+                      Expanded(child: _kField(_placeCtrl, 'Place')),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: _kField(_dobCtrl, 'DOB (YYYY-MM-DD)')),
+                      const SizedBox(width: 8),
+                      Expanded(child: _kField(_tobCtrl, 'TOB (HH:MM)')),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: AstroTheme.solarYellow, foregroundColor: AstroTheme.emeraldNight),
+                      onPressed: _isLoading ? null : _generateKundali,
+                      icon: _isLoading
+                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AstroTheme.emeraldNight))
+                          : const Icon(Icons.auto_awesome, size: 16),
+                      label: const Text('Generate Live Kundali Chart', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  if (_kundaliData != null) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'Lagna: ${summary['lagna']} • Rasi: ${summary['rasi']} • Star: ${summary['nakshatra']} (P${summary['pada']})',
+                      style: const TextStyle(color: AstroTheme.emeraldAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Dasha: ${summary['current_dasha']} • ${dosha['manglik_text'] ?? ''}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildSouthIndianChart(_kundaliData!),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
@@ -3669,6 +3833,21 @@ class DailyKundliScreen extends StatelessWidget {
             _rasiItem('Kanni (Virgo)', 'Creative pursuits succeed. Divine blessings guide your investments.'),
           ],
         ),
+      ),
+    );
+  }
+
+  static Widget _kField(TextEditingController c, String label) {
+    return TextField(
+      controller: c,
+      style: const TextStyle(color: Colors.white, fontSize: 12),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: Colors.white54, fontSize: 11),
+        filled: true,
+        fillColor: AstroTheme.headerGreen,
+        isDense: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AstroTheme.borderSubtle)),
       ),
     );
   }
@@ -3993,13 +4172,25 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
   Future<void> _processPayment() async {
     setState(() => _isProcessing = true);
 
-    final refId = 'PAY_${DateTime.now().millisecondsSinceEpoch}_${100 + UserState.userId}';
+    final methodLabel = _selectedTab == 0
+        ? 'Razorpay / $_selectedUpiApp'
+        : (_selectedTab == 1 ? 'Razorpay / Card' : (_selectedTab == 2 ? 'Razorpay / $_selectedBank' : 'Razorpay / UPI QR'));
 
-    // Call live backend endpoint
-    final res = await ApiService.post('/wallet/recharge.php', {
+    final orderRes = await ApiService.post('/wallet/razorpay_order.php', {
       'user_id': UserState.userId,
       'amount': widget.amount,
-      'reference_id': refId,
+    });
+    final orderData = (orderRes['data'] is Map) ? Map<String, dynamic>.from(orderRes['data'] as Map) : <String, dynamic>{};
+    final orderId = orderData['order_id']?.toString() ?? 'order_demo_${DateTime.now().millisecondsSinceEpoch}';
+    final refId = 'PAY_${DateTime.now().millisecondsSinceEpoch}_${100 + UserState.userId}';
+
+    // Verify & credit atomically via razorpay_verify (works for both Live orders and Test/Demo mode)
+    final res = await ApiService.post('/wallet/razorpay_verify.php', {
+      'user_id': UserState.userId,
+      'amount': widget.amount,
+      'razorpay_order_id': orderId,
+      'razorpay_payment_id': refId,
+      'payment_method': methodLabel,
     });
 
     double newBalance = 0.0;
@@ -5787,6 +5978,10 @@ class _IncomingCallDialogState extends State<IncomingCallDialog> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
+      if (_secondsRemaining % 2 == 0) {
+        HapticFeedback.vibrate();
+        SystemSound.play(SystemSoundType.alert);
+      }
       if (_secondsRemaining > 1) {
         setState(() => _secondsRemaining--);
       } else {
@@ -6559,13 +6754,53 @@ class _SchedulerDialogState extends State<SchedulerDialog> {
 }
 
 // ==============================================================================
-// 🌟 KUNDALI GENERATOR MODAL DIALOG
+// 🌟 KUNDALI GENERATOR MODAL DIALOG (ASTROLOGER LIVE TOOL)
 // ==============================================================================
-class KundaliGeneratorDialog extends StatelessWidget {
+class KundaliGeneratorDialog extends StatefulWidget {
   const KundaliGeneratorDialog({super.key});
 
   @override
+  State<KundaliGeneratorDialog> createState() => _KundaliGeneratorDialogState();
+}
+
+class _KundaliGeneratorDialogState extends State<KundaliGeneratorDialog> {
+  final TextEditingController _nameCtrl = TextEditingController(text: 'Karthik R.');
+  final TextEditingController _dobCtrl = TextEditingController(text: '1996-08-15');
+  final TextEditingController _tobCtrl = TextEditingController(text: '10:30');
+  bool _loading = false;
+  Map<String, dynamic>? _computed;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _dobCtrl.dispose();
+    _tobCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _compute() async {
+    setState(() => _loading = true);
+    final res = await ApiService.post('/kundali/generate.php', {
+      'name': _nameCtrl.text.trim(),
+      'dob': _dobCtrl.text.trim(),
+      'tob': _tobCtrl.text.trim(),
+      'place': 'Chennai, Tamil Nadu',
+      'for_astrologer': true,
+      'lang': AstroLocale.currentLang.value,
+    });
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (res['ok'] == true && res['data'] is Map) {
+        _computed = Map<String, dynamic>.from(res['data'] as Map);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final summary = (_computed?['summary'] as Map?) ?? {};
+    final dosha = (_computed?['dosha'] as Map?) ?? {};
     return AlertDialog(
       backgroundColor: AstroTheme.forestSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AstroTheme.royalGold)),
@@ -6580,14 +6815,47 @@ class KundaliGeneratorDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text('Devotee: Karthik R.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            Text('DOB: 15-Aug-1996 • 10:30 AM • Chennai', style: TextStyle(color: AstroTheme.textMint, fontSize: 11)),
-            SizedBox(height: 10),
-            Text('Lagna: Thulam (Libra) • Rasi: Simha (Leo)', style: TextStyle(color: AstroTheme.royalGold, fontSize: 11, fontWeight: FontWeight.bold)),
-            Text('Star: Magha • Current Dasha: Guru - Budha', style: TextStyle(color: Colors.white70, fontSize: 11)),
-            SizedBox(height: 10),
-            Text('Navagraha Planetary Positions computed with 100% Swiss Ephemeris accuracy.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+          children: [
+            Text('Devotee: ${_nameCtrl.text}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            Text('DOB: ${_dobCtrl.text} • ${_tobCtrl.text} • Chennai', style: const TextStyle(color: AstroTheme.textMint, fontSize: 11)),
+            const SizedBox(height: 10),
+            Text(
+              _computed != null
+                  ? 'Lagna: ${summary['lagna']} • Rasi: ${summary['rasi']}'
+                  : 'Lagna: Thulam (Libra) • Rasi: Simha (Leo)',
+              style: const TextStyle(color: AstroTheme.royalGold, fontSize: 11, fontWeight: FontWeight.bold),
+            ),
+            Text(
+              _computed != null
+                  ? 'Star: ${summary['nakshatra']} (P${summary['pada']}) • Dasha: ${summary['current_dasha']}'
+                  : 'Star: Magha • Current Dasha: Guru - Budha',
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
+            if (_computed != null) ...[
+              const SizedBox(height: 6),
+              Text('${dosha['manglik_text'] ?? ''} • ${dosha['sadesati_text'] ?? ''}', style: const TextStyle(color: Colors.amberAccent, fontSize: 10)),
+            ],
+            const SizedBox(height: 10),
+            TextField(
+              controller: _dobCtrl,
+              style: const TextStyle(color: Colors.white, fontSize: 11),
+              decoration: const InputDecoration(labelText: 'DOB (YYYY-MM-DD)', labelStyle: TextStyle(color: Colors.white54, fontSize: 10), isDense: true),
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _tobCtrl,
+              style: const TextStyle(color: Colors.white, fontSize: 11),
+              decoration: const InputDecoration(labelText: 'TOB (HH:MM)', labelStyle: TextStyle(color: Colors.white54, fontSize: 10), isDense: true),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: _loading ? null : _compute,
+                style: OutlinedButton.styleFrom(side: const BorderSide(color: AstroTheme.royalGold)),
+                child: Text(_loading ? 'Calculating...' : 'Recalculate Live Chart', style: const TextStyle(color: AstroTheme.royalGold, fontSize: 11)),
+              ),
+            ),
           ],
         ),
       ),

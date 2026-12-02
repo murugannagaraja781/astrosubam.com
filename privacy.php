@@ -102,7 +102,7 @@ declare(strict_types=1);
                 <section>
                     <h2><i data-lucide="info" class="w-5 h-5 text-astro-gold"></i> 1. Introduction (அறிமுகம்)</h2>
                     <p>
-                        Welcome to <strong>AstroSubam</strong> ("we", "our", "us", or "the Platform"), operated via the website <strong>https://subam.navanagari.com</strong> and the <strong>AstroSubam Mobile Application</strong> available on Google Play. We are committed to protecting your privacy and personal data.
+                        Welcome to <strong>AstroSubam</strong> ("we", "our", "us", or "the Platform"), operated via the website <strong>https://astrosubam.com</strong> and the <strong>AstroSubam Mobile Application</strong> available on Google Play. We are committed to protecting your privacy and personal data.
                     </p>
                     <p class="font-tamil text-white/70">
                         ஆஸ்ட்ரோசுபம் (AstroSubam) ஆன்மீகம் மற்றும் வேத ஜோதிட ஆலோசனை சேவைகளை வழங்கும் ஒரு தளமாகும். எங்கள் இணையதளம் மற்றும் மொபைல் செயலியைப் பயன்படுத்தும் போது உங்கள் தனிப்பட்ட விவரங்கள் எவ்வாறு சேகரிக்கப்பட்டு, பாதுகாக்கப்படுகின்றன என்பதை இக்கொள்கை விளக்குகிறது.
@@ -158,7 +158,7 @@ declare(strict_types=1);
                         <p class="font-bold text-astro-gold text-xs uppercase tracking-wider mb-1">🔗 Direct Account Deletion Web Resource:</p>
                         <p class="text-xs text-white/80 mb-2">You can request account deletion at any time without needing the app installed by visiting:</p>
                         <a href="delete_account.php" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-300 text-xs font-semibold transition">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> https://subam.navanagari.com/delete_account.php
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> https://astrosubam.com/delete_account.php
                         </a>
                     </div>
                     <p>
@@ -184,7 +184,7 @@ declare(strict_types=1);
                         <p><strong class="text-astro-gold">Platform:</strong> AstroSubam - Vedic Astrology & Agora Consultation</p>
                         <p><strong class="text-astro-gold">Email:</strong> <a href="mailto:support@astrosubam.com" class="text-astro-emerald hover:underline">support@astrosubam.com</a></p>
                         <p><strong class="text-astro-gold">Customer Care Phone:</strong> +91 99447 00648 / +91 99988 87770</p>
-                        <p><strong class="text-astro-gold">Official Website:</strong> <a href="https://subam.navanagari.com" class="text-astro-emerald hover:underline">https://subam.navanagari.com</a></p>
+                        <p><strong class="text-astro-gold">Official Website:</strong> <a href="https://astrosubam.com" class="text-astro-emerald hover:underline">https://astrosubam.com</a></p>
                         <p><strong class="text-astro-gold">Country of Operation:</strong> Tamil Nadu, India</p>
                     </div>
                 </section>

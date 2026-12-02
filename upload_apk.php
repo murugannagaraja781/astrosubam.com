@@ -20,7 +20,7 @@ if (!$conn) {
     exit(1);
 }
 
-if (!@ftp_login($conn, 'u170490412.subam.navanagari.com', 'aGreen@2026a')) {
+if (!@ftp_login($conn, 'u170490412.astrosubam.com', 'aGreen@2026a')) {
     echo "❌ FTP login failed\n";
     ftp_close($conn);
     exit(1);

@@ -3,9 +3,42 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Env.php';
+require_once __DIR__ . '/Settings.php';
 require_once __DIR__ . '/../config/database.php';
 
 class FCM {
+    /**
+     * Send High-Priority Incoming Call Push Notification to Astrologer Device
+     */
+    public static function sendIncomingCallToAstrologer(int $astrologerId, array $sessionData): array {
+        $db = getDb();
+        $stmt = $db->prepare("SELECT fcm_token, name FROM astrologers WHERE id = ?");
+        $stmt->execute([$astrologerId]);
+        $astro = $stmt->fetch();
+
+        $token = $astro['fcm_token'] ?? '';
+        $userName = $sessionData['user_name'] ?? 'Devotee';
+        $type = strtoupper($sessionData['type'] ?? 'AUDIO');
+
+        $title = "🔔 New {$type} Consultation Request";
+        $body = "{$userName} is requesting a {$type} session (₹" . ($sessionData['rate_per_min'] ?? '20') . "/min).";
+
+        $data = [
+            'type'         => 'incoming_request',
+            'action'       => 'FULL_SCREEN_INCOMING_CALL',
+            'session_id'   => (string)($sessionData['session_id'] ?? ''),
+            'channel_name' => (string)($sessionData['channel_name'] ?? ''),
+            'user_id'      => (string)($sessionData['user_id'] ?? '2'),
+            'user_name'    => (string)$userName,
+            'call_type'    => (string)($sessionData['type'] ?? 'audio'),
+            'rate_per_min' => (string)($sessionData['rate_per_min'] ?? '20.00'),
+            'timeout_seconds' => '30',
+            'timestamp'    => (string)time()
+        ];
+
+        return self::sendRaw($token, $title, $body, $data, true);
+    }
+
     /**
      * Send High-Priority Incoming Call Push Notification to Devotee Device
      */
@@ -44,7 +77,7 @@ class FCM {
      */
     public static function sendRaw(string $deviceToken, string $title, string $body, array $data = [], bool $isFullScreenCall = false): array {
         Env::load();
-        $serverKey = Env::get('FIREBASE_SERVER_KEY', '');
+        $serverKey = (string)Settings::get('firebase_server_key', Env::get('FIREBASE_SERVER_KEY', ''));
 
         // If no device token provided or in development mode, log and return simulated success
         if (empty($deviceToken)) {

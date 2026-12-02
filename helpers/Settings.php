@@ -39,9 +39,16 @@ class Settings {
     public static function set(string $key, string $value, string $description = ''): bool {
         try {
             $db = getDb();
-            $stmt = $db->prepare("INSERT INTO system_settings (setting_key, setting_value, description) 
-                                  VALUES (?, ?, ?) 
-                                  ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()");
+            $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
+            if ($driver === 'sqlite') {
+                $stmt = $db->prepare("INSERT INTO system_settings (setting_key, setting_value, description) 
+                                      VALUES (?, ?, ?) 
+                                      ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = CURRENT_TIMESTAMP");
+            } else {
+                $stmt = $db->prepare("INSERT INTO system_settings (setting_key, setting_value, description) 
+                                      VALUES (?, ?, ?) 
+                                      ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()");
+            }
             $stmt->execute([$key, $value, $description]);
 
             self::$cache[$key] = $value;
@@ -62,6 +69,12 @@ class Settings {
             'agora_app_certificate'      => self::get('agora_app_certificate', Env::get('AGORA_APP_CERTIFICATE', '')),
             'agora_token_expire_seconds' => self::get('agora_token_expire_seconds', Env::get('AGORA_TOKEN_EXPIRE_SECONDS', '3600')),
             'agora_channel_prefix'       => self::get('agora_channel_prefix', Env::get('AGORA_CHANNEL_PREFIX', 'astrosubam_')),
+            'razorpay_key_id'            => self::get('razorpay_key_id', Env::get('RAZORPAY_KEY_ID', '')),
+            'razorpay_key_secret'        => self::get('razorpay_key_secret', Env::get('RAZORPAY_KEY_SECRET', '')),
+            'razorpay_mode'              => self::get('razorpay_mode', Env::get('RAZORPAY_MODE', 'test')),
+            'firebase_server_key'        => self::get('firebase_server_key', Env::get('FIREBASE_SERVER_KEY', '')),
+            'astrologyapi_user_id'       => self::get('astrologyapi_user_id', Env::get('ASTROLOGYAPI_USER_ID', '')),
+            'astrologyapi_key'           => self::get('astrologyapi_key', Env::get('ASTROLOGYAPI_KEY', '')),
         ];
         return $settings;
     }
