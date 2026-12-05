@@ -1,8 +1,8 @@
 # AstroSubam Production Apache Configuration
 DirectoryIndex index.html index.php
 
-# Security: Protect sensitive configuration files
-<FilesMatch "^\.env|\.git">
+# Security: Protect sensitive configuration, key, log, and database files
+<FilesMatch "^\.env|\.git|firebase-service-account\.json$|\.sqlite$|\.log$">
     Require all denied
 </FilesMatch>
 
