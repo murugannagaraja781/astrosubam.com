@@ -5,9 +5,77 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-void main() {
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  try {
+    await Firebase.initializeApp();
+    debugPrint('[FCM_BG] Message: ${message.messageId} | Data: ${message.data}');
+  } catch (e) {
+    debugPrint('[FCM_BG] Init skipped: $e');
+  }
+}
+
+class FcmPushService {
+  static bool _initialized = false;
+  static String? lastToken;
+
+  static Future<void> init() async {
+    if (_initialized) return;
+    try {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
+      lastToken = await messaging.getToken();
+      debugPrint('[FCM] Token initialized: $lastToken');
+
+      messaging.onTokenRefresh.listen((newToken) {
+        lastToken = newToken;
+        if (AstrologerState.isLoggedIn) {
+          syncToken(astrologerId: AstrologerState.numericId);
+        } else if (UserState.isLoggedIn) {
+          syncToken(userId: UserState.userId);
+        }
+      });
+
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        debugPrint('[FCM_FG] ${message.notification?.title} | ${message.data}');
+        HapticFeedback.vibrate();
+        SystemSound.play(SystemSoundType.alert);
+      });
+
+      _initialized = true;
+    } catch (e) {
+      debugPrint('[FCM] Init skipped (test/unsupported env): $e');
+    }
+  }
+
+  static Future<void> syncToken({int? userId, int? astrologerId}) async {
+    try {
+      await init();
+      final token = lastToken ?? await FirebaseMessaging.instance.getToken();
+      if (token == null || token.isEmpty) return;
+      lastToken = token;
+      final payload = <String, dynamic>{'fcm_token': token};
+      if (astrologerId != null && astrologerId > 0) {
+        payload['astrologer_id'] = astrologerId;
+      } else if (userId != null && userId > 0) {
+        payload['user_id'] = userId;
+      }
+      await ApiService.post('/auth/update_fcm_token.php', payload);
+    } catch (e) {
+      debugPrint('[FCM] Sync token skipped: $e');
+    }
+  }
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FcmPushService.init();
   runApp(const AstroSubamApp());
 }
 
@@ -4800,6 +4868,8 @@ class _AuthScreenState extends State<AuthScreen> {
       AstrologerState.chatRate = 12.0;
     }
 
+    FcmPushService.syncToken(astrologerId: AstrologerState.numericId);
+
     if (mounted) {
       if (AstrologerState.approvalStatus == 'pending') {
         Navigator.pushReplacement(
@@ -4835,6 +4905,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
     UserState.userPhone = phone;
     UserState.isLoggedIn = true;
+    FcmPushService.syncToken(userId: UserState.userId);
 
     if (mounted) {
       Navigator.pushReplacement(
@@ -6964,6 +7035,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
 
       UserState.userPhone = phone;
       UserState.isLoggedIn = true;
+      FcmPushService.syncToken(userId: UserState.userId);
 
       if (mounted) {
         Navigator.pop(context, true);

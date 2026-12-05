@@ -422,6 +422,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_agora'])) {
         if ($rzpSecret !== '') Settings::set('razorpay_key_secret', $rzpSecret, 'Razorpay Key Secret');
         Settings::set('razorpay_mode', in_array($rzpMode, ['test', 'live'], true) ? $rzpMode : 'test', 'Razorpay Mode');
         if ($fcmServerKey !== '') Settings::set('firebase_server_key', $fcmServerKey, 'Firebase FCM Server Key');
+        $saRaw = trim($_POST['firebase_service_account_json'] ?? '');
+        if ($saRaw !== '') {
+            $saDecoded = json_decode($saRaw, true);
+            if (is_array($saDecoded) && !empty($saDecoded['project_id']) && !empty($saDecoded['private_key'])) {
+                @file_put_contents(dirname(__DIR__) . '/config/firebase-service-account.json', json_encode($saDecoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            }
+        }
         if ($astroApiUid !== '') Settings::set('astrologyapi_user_id', $astroApiUid, 'AstrologyAPI User ID');
         if ($astroApiKey !== '') Settings::set('astrologyapi_key', $astroApiKey, 'AstrologyAPI Key');
 
@@ -1833,7 +1840,12 @@ $activeTab = $_GET['tab'] ?? 'overview';
                         <i data-lucide="bell-ring" class="w-4 h-4"></i> Firebase FCM & AstrologyAPI PDF (Optional)
                     </h4>
                     <div>
-                        <label class="block font-semibold text-white/80 mb-1">Firebase FCM Server Key (Incoming Call Ringing Push)</label>
+                        <label class="block font-semibold text-white/80 mb-1">Firebase FCM Service Account JSON (HTTP v1 Push — astroluna-76da1)</label>
+                        <?php $hasSaFile = file_exists(dirname(__DIR__) . '/config/firebase-service-account.json'); ?>
+                        <textarea name="firebase_service_account_json" rows="3" placeholder='<?= $hasSaFile ? "✅ Service Account JSON Configured! (மாற்ற வேண்டுமானால் புதிய JSON-ஐ ஒட்டவும்)" : "{ \"type\": \"service_account\", \"project_id\": \"astroluna-76da1\", ... }" ?>' class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white font-mono text-[11px] focus:outline-none focus:border-astro-gold"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-white/80 mb-1">Firebase FCM Legacy Server Key (Optional Fallback)</label>
                         <input type="password" name="firebase_server_key" value="<?= htmlspecialchars($firebaseServerKey) ?>" placeholder="AAAA..." class="w-full bg-astro-base border border-astro-border rounded-xl p-3 text-white font-mono focus:outline-none focus:border-astro-gold">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

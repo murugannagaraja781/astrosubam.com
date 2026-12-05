@@ -6,6 +6,7 @@
 *.keystore
 key.properties
 google-services.json
+config/firebase-service-account.json
 logs/
 
 # Deployment Archives

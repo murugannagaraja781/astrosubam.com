@@ -72,12 +72,76 @@ class FCM {
         return self::sendRaw($token, $title, $body, $data, true);
     }
 
+    private static function base64UrlEncode(string $data): string {
+        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    }
+
     /**
-     * Dispatch FCM Push Notification (supports HTTP v1, Legacy Key, and Dev Fallback)
+     * Load Firebase Service Account credentials from config/firebase-service-account.json or .env/Settings
+     */
+    private static function getServiceAccount(): ?array {
+        $jsonPath = __DIR__ . '/../config/firebase-service-account.json';
+        if (file_exists($jsonPath)) {
+            $decoded = json_decode((string)file_get_contents($jsonPath), true);
+            if (is_array($decoded) && !empty($decoded['project_id']) && !empty($decoded['client_email']) && !empty($decoded['private_key'])) {
+                return $decoded;
+            }
+        }
+        $rawSetting = (string)Settings::get('firebase_service_account_json', Env::get('FIREBASE_SERVICE_ACCOUNT_JSON', ''));
+        if (!empty($rawSetting)) {
+            $decoded = json_decode($rawSetting, true);
+            if (is_array($decoded) && !empty($decoded['project_id']) && !empty($decoded['client_email']) && !empty($decoded['private_key'])) {
+                return $decoded;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Mint a short-lived Google OAuth2 Access Token for FCM HTTP v1 using OpenSSL RS256
+     */
+    private static function fetchOAuth2Token(array $sa): ?string {
+        if (!function_exists('openssl_sign')) return null;
+
+        $now = time();
+        $header = self::base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+        $claim = self::base64UrlEncode(json_encode([
+            'iss'   => $sa['client_email'],
+            'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+            'aud'   => $sa['token_uri'] ?? 'https://oauth2.googleapis.com/token',
+            'iat'   => $now,
+            'exp'   => $now + 3600,
+        ]));
+
+        $signatureInput = $header . '.' . $claim;
+        $signature = '';
+        if (!@openssl_sign($signatureInput, $signature, $sa['private_key'], OPENSSL_ALGO_SHA256)) {
+            return null;
+        }
+        $jwt = $signatureInput . '.' . self::base64UrlEncode($signature);
+
+        $ch = curl_init($sa['token_uri'] ?? 'https://oauth2.googleapis.com/token');
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
+            'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+            'assertion'  => $jwt,
+        ]));
+        curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+        $resp = curl_exec($ch);
+        curl_close($ch);
+
+        $json = is_string($resp) ? json_decode($resp, true) : null;
+        return is_array($json) ? ($json['access_token'] ?? null) : null;
+    }
+
+    /**
+     * Dispatch FCM Push Notification (supports HTTP v1 Service Account, Legacy Key, and Dev Fallback)
      */
     public static function sendRaw(string $deviceToken, string $title, string $body, array $data = [], bool $isFullScreenCall = false): array {
         Env::load();
         $serverKey = (string)Settings::get('firebase_server_key', Env::get('FIREBASE_SERVER_KEY', ''));
+        $serviceAccount = self::getServiceAccount();
 
         // If no device token provided or in development mode, log and return simulated success
         if (empty($deviceToken)) {
@@ -96,16 +160,71 @@ class FCM {
             ];
         }
 
+        // 1. Prefer Modern FCM HTTP v1 API via Service Account JSON
+        if ($serviceAccount !== null) {
+            $accessToken = self::fetchOAuth2Token($serviceAccount);
+            if (!empty($accessToken)) {
+                $stringData = [];
+                foreach ($data as $k => $v) {
+                    $stringData[(string)$k] = (string)$v;
+                }
+                $v1Payload = [
+                    'message' => [
+                        'token' => $deviceToken,
+                        'notification' => [
+                            'title' => $title,
+                            'body'  => $body,
+                        ],
+                        'data' => $stringData,
+                        'android' => [
+                            'priority' => 'HIGH',
+                            'notification' => [
+                                'channel_id' => 'astro_consultation_calls',
+                                'sound'      => 'default',
+                                'notification_priority' => $isFullScreenCall ? 'PRIORITY_MAX' : 'PRIORITY_HIGH',
+                            ],
+                        ],
+                    ],
+                ];
+
+                $projectId = $serviceAccount['project_id'];
+                $v1Url = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
+                $ch = curl_init($v1Url);
+                curl_setopt($ch, CURLOPT_POST, true);
+                curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                    'Authorization: Bearer ' . $accessToken,
+                    'Content-Type: application/json',
+                ]);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($v1Payload));
+                curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+                $resp = curl_exec($ch);
+                $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $err = curl_error($ch);
+                curl_close($ch);
+
+                if ($err) {
+                    return ['success' => false, 'mode' => 'http_v1', 'error' => $err];
+                }
+                return [
+                    'success'  => ($httpCode >= 200 && $httpCode < 300),
+                    'mode'     => 'http_v1',
+                    'http'     => $httpCode,
+                    'response' => json_decode((string)$resp, true),
+                ];
+            }
+        }
+
         if (empty($serverKey)) {
             return [
                 'success' => true,
                 'mode'    => 'simulation_no_server_key',
-                'message' => 'FCM simulated. Add FIREBASE_SERVER_KEY to .env for production APNs/FCM delivery.',
+                'message' => 'FCM simulated. Upload Firebase Service Account JSON in Super Admin Settings for live HTTP v1 delivery.',
                 'payload' => $data
             ];
         }
 
-        // Live FCM Dispatch via cURL
+        // 2. Fallback Legacy FCM Dispatch via cURL (if only legacy key present)
         $url = 'https://fcm.googleapis.com/fcm/send';
         $payload = [
             'to'            => $deviceToken,
@@ -153,7 +272,7 @@ class FCM {
                 return ['success' => false, 'error' => $err];
             }
 
-            return ['success' => true, 'response' => json_decode($response, true)];
+            return ['success' => true, 'mode' => 'legacy', 'response' => json_decode($response, true)];
         } catch (\Throwable $e) {
             return ['success' => false, 'error' => $e->getMessage()];
         }
