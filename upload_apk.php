@@ -1,8 +1,9 @@
 <?php
-// upload_apk.php - Upload built APK to live server
+// upload_apk.php - Upload built APK to live server with non-blocking progress & extended timeout
 declare(strict_types=1);
+set_time_limit(0);
 
-$file = $argv[1] ?? 'AstroSubam_debug.apk';
+$file = $argv[1] ?? 'AstroSubam.apk';
 $filePath = __DIR__ . '/' . $file;
 
 if (!file_exists($filePath)) {
@@ -27,7 +28,7 @@ if (!@ftp_login($conn, 'u170490412.astrosubam.com', 'aGreen@2026a')) {
 }
 
 ftp_pasv($conn, true);
-ftp_set_option($conn, FTP_TIMEOUT_SEC, 600);
+ftp_set_option($conn, FTP_TIMEOUT_SEC, 2400);
 
 $pwd = ftp_pwd($conn);
 if ($pwd !== '/public_html') {
@@ -38,13 +39,35 @@ if ($pwd !== '/public_html') {
 }
 echo "Remote working directory: " . ftp_pwd($conn) . "\n";
 
+// Clean stale ProFTPD hidden temp file if an earlier upload was interrupted
+@ftp_delete($conn, '.in.' . basename($file) . '.');
+
 $startTime = microtime(true);
-if (ftp_put($conn, $file, $filePath, FTP_BINARY)) {
+$fp = fopen($filePath, 'rb');
+$ret = ftp_nb_fput($conn, $file, $fp, FTP_BINARY);
+$lastPercent = -5;
+
+while ($ret === FTP_MOREDATA) {
+    $pos = ftell($fp);
+    $pct = (int)floor(($pos / max(1, $fileSize)) * 100);
+    if ($pct >= $lastPercent + 10) {
+        $lastPercent = $pct;
+        $mb = round($pos / (1024 * 1024), 1);
+        $elapsed = round(microtime(true) - $startTime, 1);
+        echo "  ⏳ Progress: {$pct}% ({$mb} / {$sizeMB} MB) in {$elapsed}s\n";
+    }
+    $ret = ftp_nb_continue($conn);
+}
+fclose($fp);
+
+if ($ret === FTP_FINISHED) {
     $remoteSize = ftp_size($conn, $file);
     $elapsed = round(microtime(true) - $startTime, 2);
     echo "✅ Successfully uploaded {$file} in {$elapsed}s! Remote size: {$remoteSize} bytes\n";
 } else {
     echo "❌ FTP upload failed for {$file}\n";
+    ftp_close($conn);
+    exit(1);
 }
 
 ftp_close($conn);
