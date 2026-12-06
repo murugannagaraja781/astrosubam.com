@@ -1,6 +1,11 @@
 # AstroSubam Production Apache Configuration
 DirectoryIndex index.html index.php
 
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^api/charts/full/?$ api/charts/full.php [L,QSA]
+</IfModule>
+
 # Security: Protect sensitive configuration, key, log, and database files
 <FilesMatch "^\.env|\.git|firebase-service-account\.json$|\.sqlite$|\.log$">
     Require all denied

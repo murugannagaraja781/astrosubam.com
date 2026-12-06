@@ -338,4 +338,330 @@ class KundaliEngine {
             'external_pdf_url' => $externalPdfUrl,
         ];
     }
+
+    private static function formatDms(float $deg): string {
+        $d = (int)floor($deg);
+        $remMin = ($deg - $d) * 60.0;
+        $m = (int)floor($remMin);
+        $s = (int)round(($remMin - $m) * 60.0);
+        if ($s >= 60) { $s -= 60; $m++; }
+        if ($m >= 60) { $m -= 60; $d++; }
+        return sprintf('%d° %02d\' %02d"', $d, $m, $s);
+    }
+
+    /**
+     * Compute heliocentric -> geocentric ecliptic tropical longitudes for Sun..Saturn + Nodes + Ascendant.
+     */
+    private static function computeTropicalSnapshot(float $jd, float $lat, float $lng): array {
+        $d = $jd - 2451545.0;
+        $t = $d / 36525.0;
+        $eps = deg2rad(23.439291 - 0.0130042 * $t);
+
+        // Earth heliocentric ecliptic (L0, R0)
+        $gEarth = deg2rad(self::normDeg(357.5291 + 0.98560028 * $d));
+        $qEarth = self::normDeg(280.4664 + 0.98564736 * $d);
+        $sunTrop = self::normDeg($qEarth + 1.9146 * sin($gEarth) + 0.0200 * sin(2.0 * $gEarth));
+        $lEarth = deg2rad(self::normDeg($sunTrop + 180.0));
+        $rEarth = 1.00014 - 0.01671 * cos($gEarth) - 0.00014 * cos(2.0 * $gEarth);
+        $xE = $rEarth * cos($lEarth);
+        $yE = $rEarth * sin($lEarth);
+
+        // Moon geocentric tropical
+        $lMoon = self::normDeg(218.3165 + 13.17639648 * $d);
+        $mMoon = deg2rad(self::normDeg(134.9634 + 13.06499295 * $d));
+        $dMoon = deg2rad(self::normDeg(297.8502 + 12.19074912 * $d));
+        $fMoon = deg2rad(self::normDeg(93.2721 + 13.22935024 * $d));
+        $moonTrop = self::normDeg(
+            $lMoon
+            + 6.2886 * sin($mMoon)
+            + 1.2740 * sin(2.0 * $dMoon - $mMoon)
+            + 0.6583 * sin(2.0 * $dMoon)
+            + 0.2136 * sin(2.0 * $mMoon)
+            - 0.1851 * sin($gEarth)
+            - 0.1143 * sin(2.0 * $fMoon)
+        );
+
+        // Helper for planetary geocentric longitude from Keplerian elements (J2000)
+        $geoLon = function (float $a, float $e, float $iDeg, float $wDeg, float $nDeg, float $m0Deg, float $nMotion) use ($d, $xE, $yE): float {
+            $m = deg2rad(self::normDeg($m0Deg + $nMotion * $d));
+            $E = $m + $e * sin($m) * (1.0 + $e * cos($m));
+            for ($iter = 0; $iter < 3; $iter++) {
+                $E = $E - ($E - $e * sin($E) - $m) / (1.0 - $e * cos($E));
+            }
+            $xv = $a * (cos($E) - $e);
+            $yv = $a * (sqrt(1.0 - $e * $e) * sin($E));
+            $v = atan2($yv, $xv);
+            $r = sqrt($xv * $xv + $yv * $yv);
+
+            $N = deg2rad($nDeg);
+            $w = deg2rad($wDeg);
+            $i = deg2rad($iDeg);
+            $xh = $r * (cos($N) * cos($v + $w) - sin($N) * sin($v + $w) * cos($i));
+            $yh = $r * (sin($N) * cos($v + $w) + cos($N) * sin($v + $w) * cos($i));
+
+            return self::normDeg(rad2deg(atan2($yh - $yE, $xh - $xE)));
+        };
+
+        $mercuryTrop = $geoLon(0.387098, 0.205635, 7.0047, 29.1241, 48.3313, 168.6562, 4.0923344368);
+        $venusTrop   = $geoLon(0.723330, 0.006773, 3.3946, 54.8910, 76.6799, 48.0052, 1.6021302244);
+        $marsTrop    = $geoLon(1.523688, 0.093405, 1.8497, 286.5016, 49.5574, 18.6021, 0.5240207766);
+        $jupTrop     = $geoLon(5.20256,  0.048498, 1.3030, 273.8777, 100.4542, 19.8950, 0.0830853001);
+        $satTrop     = $geoLon(9.55475,  0.055546, 2.4886, 339.3939, 113.6634, 316.9670, 0.0334442282);
+
+        $rahuTrop = self::normDeg(125.04452 - 0.05295376 * $d);
+        $ketuTrop = self::normDeg($rahuTrop + 180.0);
+
+        $gmst = self::normDeg(280.46061837 + 360.98564736629 * $d);
+        $lst = deg2rad(self::normDeg($gmst + $lng));
+        $phi = deg2rad($lat);
+        $ascTrop = self::normDeg(rad2deg(atan2(cos($lst), -(sin($eps) * tan($phi) + cos($eps) * sin($lst)))));
+
+        return [
+            'Ascendant' => $ascTrop,
+            'Sun'       => $sunTrop,
+            'Moon'      => $moonTrop,
+            'Mars'      => $marsTrop,
+            'Mercury'   => $mercuryTrop,
+            'Jupiter'   => $jupTrop,
+            'Venus'     => $venusTrop,
+            'Saturn'    => $satTrop,
+            'Rahu'      => $rahuTrop,
+            'Ketu'      => $ketuTrop,
+        ];
+    }
+
+    private static function computeKpSubLord(float $sidLon): string {
+        $nakSpan = 360.0 / 27.0;
+        $dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
+        $nakIdx = (int)floor($sidLon / $nakSpan) % 27;
+        $starLord = self::NAKSHATRAS[$nakIdx]['lord'];
+        $offsetInNak = fmod($sidLon, $nakSpan);
+
+        $startIdx = array_search($starLord, $dashaOrder, true);
+        if ($startIdx === false) $startIdx = 0;
+
+        $acc = 0.0;
+        for ($i = 0; $i < 9; $i++) {
+            $subLord = $dashaOrder[($startIdx + $i) % 9];
+            $span = $nakSpan * (self::DASHA_YEARS[$subLord] / 120.0);
+            $acc += $span;
+            if ($offsetInNak <= $acc + 1e-9) {
+                return $subLord;
+            }
+        }
+        return $starLord;
+    }
+
+    /**
+     * Full South Indian Astrology Chart API payload for /api/charts/full
+     */
+    public static function calculateFullChart(array $input): array {
+        $dateStr = trim((string)($input['date'] ?? date('Y-m-d')));
+        $timeStr = trim((string)($input['time'] ?? '10:30'));
+        $lat = (float)($input['lat'] ?? 13.0827);
+        $lng = (float)($input['lng'] ?? ($input['lon'] ?? 80.2707));
+        $tz = (float)($input['timezone'] ?? ($input['tzone'] ?? 5.5));
+        $ayanamsaType = strtoupper(trim((string)($input['ayanamsa'] ?? 'LAHIRI')));
+        if (!in_array($ayanamsaType, ['LAHIRI', 'KP'], true)) {
+            $ayanamsaType = 'LAHIRI';
+        }
+
+        $tsDate = strtotime($dateStr) ?: time();
+        $year = (int)date('Y', $tsDate);
+        $month = (int)date('m', $tsDate);
+        $day = (int)date('d', $tsDate);
+
+        $hour = 10;
+        $min = 30;
+        if (preg_match('/(\d{1,2}):(\d{2})/', $timeStr, $m)) {
+            $hour = max(0, min(23, (int)$m[1]));
+            $min = max(0, min(59, (int)$m[2]));
+        }
+
+        $utHours = ($hour + $min / 60.0) - $tz;
+        $jd = self::toJulianDay($year, $month, $day, $utHours);
+        $t = ($jd - 2451545.0) / 36525.0;
+
+        // Ayanamsa: Lahiri (~23°51'11" at J2000) vs KP (~23°45'11" at J2000)
+        $ayanamsaDeg = ($ayanamsaType === 'KP')
+            ? (23.753055 + ($t * 1.39697))
+            : (23.853055 + ($t * 1.39697));
+
+        $tropNow = self::computeTropicalSnapshot($jd, $lat, $lng);
+        $tropNext = self::computeTropicalSnapshot($jd + 0.02, $lat, $lng);
+
+        $sidNow = [];
+        foreach ($tropNow as $k => $v) {
+            $sidNow[$k] = self::normDeg($v - $ayanamsaDeg);
+        }
+
+        $lagnaSignIdx = (int)floor($sidNow['Ascendant'] / 30.0) % 12;
+        $sunLon = $sidNow['Sun'];
+        $moonLon = $sidNow['Moon'];
+        $nakSpan = 360.0 / 27.0;
+
+        $combustLimits = [
+            'Mars'    => 17.0,
+            'Mercury' => 14.0,
+            'Jupiter' => 11.0,
+            'Venus'   => 10.0,
+            'Saturn'  => 15.0,
+        ];
+
+        $planets = [];
+        $navamsaPlanets = [];
+
+        foreach ($sidNow as $pName => $lon) {
+            $signIdx = (int)floor($lon / 30.0) % 12;
+            $degInSign = fmod($lon, 30.0);
+            $house = (($signIdx - $lagnaSignIdx + 12) % 12) + 1;
+            $nakIdx = (int)floor($lon / $nakSpan) % 27;
+            $nakPada = (int)floor(fmod($lon, $nakSpan) / ($nakSpan / 4.0)) + 1;
+
+            // Retrograde velocity check
+            if ($pName === 'Rahu' || $pName === 'Ketu') {
+                $isRetro = true;
+            } elseif ($pName === 'Sun' || $pName === 'Moon' || $pName === 'Ascendant') {
+                $isRetro = false;
+            } else {
+                $diff = $tropNext[$pName] - $tropNow[$pName];
+                if ($diff > 180.0) $diff -= 360.0;
+                if ($diff < -180.0) $diff += 360.0;
+                $isRetro = ($diff < 0.0);
+            }
+
+            // Combustion distance from Sun
+            $isCombust = false;
+            if (isset($combustLimits[$pName])) {
+                $sep = abs($lon - $sunLon);
+                if ($sep > 180.0) $sep = 360.0 - $sep;
+                $limit = $combustLimits[$pName];
+                if ($isRetro && ($pName === 'Mercury' || $pName === 'Venus')) {
+                    $limit -= 2.0;
+                }
+                $isCombust = ($sep <= $limit);
+            }
+
+            $planets[] = [
+                'name'            => $pName,
+                'longitude'       => round($lon, 4),
+                'degreeInSign'    => round($degInSign, 4),
+                'degreeFormatted' => self::formatDms($degInSign),
+                'signIndex'       => $signIdx,
+                'signName'        => self::RASIS[$signIdx]['en'],
+                'signNameTa'      => self::RASIS[$signIdx]['ta'],
+                'house'           => $house,
+                'nakshatra'       => self::NAKSHATRAS[$nakIdx]['en'],
+                'nakshatraTa'     => self::NAKSHATRAS[$nakIdx]['ta'],
+                'nakshatraPada'   => $nakPada,
+                'signLord'        => self::RASIS[$signIdx]['lord'],
+                'starLord'        => self::NAKSHATRAS[$nakIdx]['lord'],
+                'subLord'         => self::computeKpSubLord($lon),
+                'isRetrograde'    => $isRetro,
+                'isCombust'       => $isCombust,
+            ];
+
+            // Navamsa (D9) calculation: each pada is 3°20' (30/9)
+            $d9Pada = (int)floor($degInSign / (30.0 / 9.0));
+            $mod4 = $signIdx % 4; // 0=Fire(Aries 0), 1=Earth(Cap 9), 2=Air(Lib 6), 3=Water(Can 3)
+            $d9StartSign = ($mod4 === 0) ? 0 : (($mod4 === 1) ? 9 : (($mod4 === 2) ? 6 : 3));
+            $d9SignIdx = ($d9StartSign + $d9Pada) % 12;
+
+            $navamsaPlanets[] = [
+                'name'         => $pName,
+                'signIndex'    => $d9SignIdx,
+                'signName'     => self::RASIS[$d9SignIdx]['en'],
+                'signNameTa'   => self::RASIS[$d9SignIdx]['ta'],
+                'isRetrograde' => $isRetro,
+            ];
+        }
+
+        // Panchanga
+        $tithiAngle = self::normDeg($moonLon - $sunLon);
+        $tithiNum = (int)floor($tithiAngle / 12.0) + 1;
+        $tithiNames = [
+            'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami', 'Ashtami',
+            'Navami', 'Dashami', 'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Purnima / Amavasya',
+        ];
+        $paksha = ($tithiNum <= 15) ? 'Shukla' : 'Krishna';
+        $tithiName = $paksha . ' ' . $tithiNames[($tithiNum - 1) % 15];
+
+        $yogaNames = [
+            'Vishkambha', 'Priti', 'Ayushman', 'Saubhagya', 'Shobhana', 'Atiganda', 'Sukarma', 'Dhriti', 'Shoola',
+            'Ganda', 'Vriddhi', 'Dhruva', 'Vyaghata', 'Harshana', 'Vajra', 'Siddhi', 'Vyatipata', 'Variyan',
+            'Parigha', 'Shiva', 'Siddha', 'Sadhya', 'Shubha', 'Shukla', 'Brahma', 'Indra', 'Vaidhriti',
+        ];
+        $yogaIdx = (int)floor(self::normDeg($sunLon + $moonLon) / $nakSpan) % 27;
+
+        $karanaNames = ['Bava', 'Balava', 'Kaulava', 'Taitila', 'Garaja', 'Vanija', 'Vishti', 'Shakuni', 'Chatushpada', 'Naga', 'Kimstughna'];
+        $karanaIdx = (int)floor($tithiAngle / 6.0);
+        if ($karanaIdx === 0) $karanaName = 'Kimstughna';
+        elseif ($karanaIdx >= 57) $karanaName = $karanaNames[7 + ($karanaIdx - 57)];
+        else $karanaName = $karanaNames[($karanaIdx - 1) % 7];
+
+        $moonNakIdx = (int)floor($moonLon / $nakSpan) % 27;
+        $moonOffset = fmod($moonLon, $nakSpan);
+        $moonPada = (int)floor($moonOffset / ($nakSpan / 4.0)) + 1;
+        $nakRemFrac = max(0.01, ($nakSpan - $moonOffset) / $nakSpan);
+
+        // Vimshottari Dasha
+        $dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
+        $startLord = self::NAKSHATRAS[$moonNakIdx]['lord'];
+        $startPos = array_search($startLord, $dashaOrder, true) ?: 0;
+        $balanceYears = round(self::DASHA_YEARS[$startLord] * $nakRemFrac, 2);
+
+        $mahadashas = [];
+        $cursorYear = (float)$year + ($month - 1) / 12.0;
+        $nowYear = (int)date('Y');
+        $currentMahadasha = $startLord;
+        for ($i = 0; $i < 9; $i++) {
+            $lord = $dashaOrder[($startPos + $i) % 9];
+            $dur = ($i === 0) ? $balanceYears : (float)self::DASHA_YEARS[$lord];
+            $sYr = (int)round($cursorYear);
+            $eYr = (int)round($cursorYear + $dur);
+            if ($nowYear >= $sYr && $nowYear <= $eYr) {
+                $currentMahadasha = $lord;
+            }
+            $mahadashas[] = [
+                'lord'      => $lord,
+                'years'     => $dur,
+                'startYear' => $sYr,
+                'endYear'   => $eYr,
+            ];
+            $cursorYear += $dur;
+        }
+
+        $utcTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min)) - (int)round($tz * 3600);
+
+        return [
+            'meta' => [
+                'date'         => sprintf('%04d-%02d-%02d', $year, $month, $day),
+                'time'         => sprintf('%02d:%02d', $hour, $min),
+                'utc'          => gmdate('Y-m-d\TH:i:s\Z', $utcTs),
+                'julianDay'    => round($jd, 6),
+                'lat'          => $lat,
+                'lng'          => $lng,
+                'timezone'     => $tz,
+                'ayanamsaType' => $ayanamsaType === 'KP' ? 'KP' : 'Lahiri',
+                'ayanamsaDeg'  => round($ayanamsaDeg, 4),
+            ],
+            'planets' => $planets,
+            'navamsa' => [
+                'planets' => $navamsaPlanets,
+            ],
+            'panchanga' => [
+                'tithi'         => $tithiName,
+                'nakshatra'     => self::NAKSHATRAS[$moonNakIdx]['en'],
+                'nakshatraTa'   => self::NAKSHATRAS[$moonNakIdx]['ta'],
+                'nakshatraPada' => $moonPada,
+                'yoga'          => $yogaNames[$yogaIdx],
+                'karana'        => $karanaName,
+            ],
+            'dasha' => [
+                'currentMahadasha'  => $currentMahadasha,
+                'birthBalanceYears' => $balanceYears,
+                'mahadashas'        => $mahadashas,
+            ],
+        ];
+    }
 }
