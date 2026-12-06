@@ -2936,6 +2936,40 @@ class PermissionHelper {
   }
 }
 
+class _CallForegroundBridge {
+  static const MethodChannel _channel = MethodChannel('com.astrosubam.app/call_fg_service');
+
+  static Future<void> start({required String peerName, required bool isVideo}) async {
+    if (_isFlutterTest) return;
+    try {
+      await _channel.invokeMethod('startCallService', {
+        'peerName': peerName,
+        'isVideo': isVideo,
+      });
+    } catch (e) {
+      debugPrint('[CALL_FG] Start skipped: $e');
+    }
+  }
+
+  static Future<void> stop() async {
+    if (_isFlutterTest) return;
+    try {
+      await _channel.invokeMethod('stopCallService');
+    } catch (e) {
+      debugPrint('[CALL_FG] Stop skipped: $e');
+    }
+  }
+
+  static Future<void> minimizeToBackground() async {
+    if (_isFlutterTest) return;
+    try {
+      await _channel.invokeMethod('minimizeToBackground');
+    } catch (e) {
+      debugPrint('[CALL_FG] Minimize skipped: $e');
+    }
+  }
+}
+
 class LiveAgoraCallScreen extends StatefulWidget {
   final Map<String, dynamic> astrologer;
   final double ratePerMin;
@@ -3003,11 +3037,23 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _engine != null) {
+    if (_engine == null) return;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      // Keep audio/microphone running when screen is off or user switches to another app;
+      // pause only camera stream during background to preserve audio stability.
+      _engine?.enableAudio();
+      _engine?.enableLocalAudio(true);
+      if (widget.isVideo && !_isCameraOff) {
+        _engine?.muteLocalVideoStream(true);
+      }
+    } else if (state == AppLifecycleState.resumed) {
       debugPrint('[AGORA_INIT] App resumed from background - ensuring audio & speaker are active');
       _engine?.enableAudio();
       _engine?.enableLocalAudio(true);
-      _engine?.muteLocalAudioStream(false);
+      _engine?.muteLocalAudioStream(_isMuted);
+      if (widget.isVideo && !_isCameraOff) {
+        _engine?.muteLocalVideoStream(false);
+      }
       if (_isSpeaker) {
         _engine?.setDefaultAudioRouteToSpeakerphone(true);
         _engine?.setEnableSpeakerphone(true);
@@ -3015,7 +3061,55 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
     }
   }
 
+  void _openJathagamSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AstroTheme.emeraldNight,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return SizedBox(
+          height: MediaQuery.of(sheetCtx).size.height * 0.88,
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: AstroTheme.headerGreen,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.auto_awesome, color: AstroTheme.solarYellow, size: 22),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'ஜாதகக் கட்டம் • Jathagam / Kundali',
+                        style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white70),
+                      onPressed: () => Navigator.pop(sheetCtx),
+                    ),
+                  ],
+                ),
+              ),
+              const Expanded(child: DailyKundliScreen()),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _initAgora() async {
+    _CallForegroundBridge.start(
+      peerName: (widget.astrologer['name'] ?? 'AstroSubam').toString(),
+      isVideo: widget.isVideo,
+    );
     try {
       // 1. Request Runtime Permissions (Microphone & Camera)
       debugPrint('[AGORA_INIT] Requesting runtime permissions via PermissionHelper...');
@@ -3285,6 +3379,7 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
   bool get _isAstrologerMode => AstrologerState.isLoggedIn;
 
   void _onRemoteEnded() {
+    _CallForegroundBridge.stop();
     _cleanupAgora();
     UserState.isCallActive = false;
     UserState.activeSessionId = '';
@@ -3423,6 +3518,7 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
   }
 
   void _endCall({bool exhausted = false}) {
+    _CallForegroundBridge.stop();
     _cleanupAgora();
     UserState.isCallActive = false;
     UserState.activeSessionId = '';
@@ -3499,6 +3595,7 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _CallForegroundBridge.stop();
     _cleanupAgora();
     UserState.isCallActive = false;
     UserState.activeSessionId = '';
@@ -3605,9 +3702,9 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
           ),
         ),
 
-        // 3. Floating Picture-in-Picture (PiP) Self Camera Preview (Top Right)
+        // 3. Floating Picture-in-Picture (PiP) Self Camera Preview (Top Right, below top bar)
         Positioned(
-          top: 50,
+          top: 105,
           right: 16,
           child: Container(
             width: 100,
@@ -3681,48 +3778,94 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
           ),
         ),
 
-        // 4. Top Header & Timer Bar
+        // 4. Top Header & Timer Bar + AppBar Action Icons (Jathagam & Minimize)
         Positioned(
           top: 45,
           left: 16,
-          child: Column(
+          right: 16,
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.redAccent.withAlpha(140)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.fiber_manual_record, color: Colors.redAccent, size: 12),
-                    const SizedBox(width: 6),
-                    Text(
-                      'LIVE VIDEO • $durationText',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        fontFeatures: [FontFeature.tabularFigures()],
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.redAccent.withAlpha(140)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.fiber_manual_record, color: Colors.redAccent, size: 12),
+                        const SizedBox(width: 6),
+                        Text(
+                          'LIVE VIDEO • $durationText',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AstroTheme.forestSurface.withAlpha(200),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      'Bal: ₹${UserState.walletBalance.toStringAsFixed(0)} (Billed: ₹${_totalDeducted.toStringAsFixed(0)})',
+                      style: const TextStyle(color: AstroTheme.solarYellow, fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: _openJathagamSheet,
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AstroTheme.forestSurface.withAlpha(230),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AstroTheme.solarYellow),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.auto_awesome, color: AstroTheme.solarYellow, size: 16),
+                          SizedBox(width: 4),
+                          Text('ஜாதகம்', style: TextStyle(color: AstroTheme.solarYellow, fontSize: 11, fontWeight: FontWeight.bold)),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AstroTheme.forestSurface.withAlpha(200),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  'Bal: ₹${UserState.walletBalance.toStringAsFixed(0)} (Billed: ₹${_totalDeducted.toStringAsFixed(0)})',
-                  style: const TextStyle(color: AstroTheme.solarYellow, fontSize: 11, fontWeight: FontWeight.w600),
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => _CallForegroundBridge.minimizeToBackground(),
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white38),
+                      ),
+                      child: const Icon(Icons.picture_in_picture_alt, color: Colors.white, size: 18),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -3783,27 +3926,63 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
     );
   }
 
-  // B. AUDIO CALL UI (SACRED VEDIC AURA + PULSING AVATAR + CONTROLS)
+  // B. AUDIO CALL UI (SACRED VEDIC AURA + APPBAR ACTIONS + PULSING AVATAR + CONTROLS)
   Widget _buildAudioCallUI(String durationText) {
     return SafeArea(
       child: Column(
         children: [
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.fiber_manual_record, color: Colors.red, size: 12),
-              const SizedBox(width: 8),
-              Text(
-                'Agora RTC Voice Call • $durationText',
-                style: const TextStyle(
-                  color: AstroTheme.solarYellow,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  fontFeatures: [FontFeature.tabularFigures()],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Minimize Call (Use Other Apps)',
+                  icon: const Icon(Icons.picture_in_picture_alt, color: Colors.white70, size: 22),
+                  onPressed: () => _CallForegroundBridge.minimizeToBackground(),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.fiber_manual_record, color: Colors.red, size: 12),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Agora RTC Voice Call • $durationText',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AstroTheme.solarYellow,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                InkWell(
+                  onTap: _openJathagamSheet,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AstroTheme.forestSurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AstroTheme.solarYellow),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.auto_awesome, color: AstroTheme.solarYellow, size: 16),
+                        SizedBox(width: 4),
+                        Text('ஜாதகம்', style: TextStyle(color: AstroTheme.solarYellow, fontSize: 11, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const Spacer(),
 
