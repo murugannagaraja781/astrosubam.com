@@ -7,15 +7,449 @@ import 'package:flutter/services.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_callkit_incoming/entities/entities.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+final GlobalKey<NavigatorState> astroNavigatorKey = GlobalKey<NavigatorState>();
+
+bool get _isFlutterTest => Platform.environment.containsKey('FLUTTER_TEST');
+
+Future<void> _showWhatsAppCallKitFromData(Map<String, dynamic> data) async {
+  if (_isFlutterTest) return;
+  try {
+    final sessionId = (data['session_id'] ?? '').toString().trim();
+    if (sessionId.isEmpty) return;
+
+    final type = (data['type'] ?? '').toString();
+    final action = (data['action'] ?? '').toString();
+    final isIncoming = action == 'FULL_SCREEN_INCOMING_CALL' ||
+        type == 'incoming_request' ||
+        type == 'incoming_call';
+    if (!isIncoming) return;
+
+    final callType = (data['call_type'] ?? data['consultation_type'] ?? 'audio').toString().toLowerCase();
+    final targetRole = type == 'incoming_request' ? 'astrologer' : 'user';
+    final callerName = (targetRole == 'astrologer')
+        ? (data['user_name'] ?? 'Devotee').toString()
+        : (data['astrologer_name'] ?? 'Vedic Astrologer').toString();
+    final ratePerMin = (data['rate_per_min'] ?? '20.00').toString();
+    final channelName = (data['channel_name'] ?? '').toString();
+    final avatarRaw = (data['astrologer_avatar'] ?? '').toString();
+    final avatarUrl = avatarRaw.startsWith('http')
+        ? avatarRaw
+        : 'https://astrosubam.com/assets/logo.jpg';
+
+    final callUuid = const Uuid().v5(Namespace.url.value, 'astrosubam:$sessionId');
+
+    final params = CallKitParams(
+      id: callUuid,
+      nameCaller: callerName,
+      appName: 'AstroSubam',
+      avatar: avatarUrl,
+      handle: '${callType.toUpperCase()} Consultation • ₹$ratePerMin/min',
+      type: callType == 'video' ? 1 : 0,
+      duration: 35000,
+      extra: <String, dynamic>{
+        'session_id': sessionId,
+        'channel_name': channelName,
+        'call_type': callType,
+        'caller_name': callerName,
+        'rate_per_min': ratePerMin,
+        'target_role': targetRole,
+        'astrologer_id': (data['astrologer_id'] ?? '').toString(),
+      },
+      android: const AndroidParams(
+        isCustomNotification: true,
+        isShowLogo: true,
+        logoUrl: 'https://astrosubam.com/assets/logo.jpg',
+        ringtonePath: 'system_ringtone_default',
+        backgroundColor: '#031713',
+        actionColor: '#10B981',
+        textColor: '#FACC15',
+        incomingCallNotificationChannelName: 'AstroSubam Incoming Calls',
+        missedCallNotificationChannelName: 'AstroSubam Missed Calls',
+        isShowFullLockedScreen: true,
+        isFullScreen: true,
+        isImportant: true,
+        textAccept: 'Accept',
+        textDecline: 'Decline',
+      ),
+      ios: const IOSParams(
+        iconName: 'CallKitLogo',
+        handleType: 'generic',
+        supportsVideo: true,
+        maximumCallGroups: 1,
+        maximumCallsPerCallGroup: 1,
+        audioSessionMode: 'default',
+        supportsDTMF: false,
+        supportsHolding: false,
+        supportsGrouping: false,
+        supportsUngrouping: false,
+        ringtonePath: 'system_ringtone_default',
+      ),
+    );
+
+    await FlutterCallkitIncoming.showCallkitIncoming(params);
+  } catch (e) {
+    debugPrint('[CALLKIT] Background/Wakeup display error: $e');
+  }
+}
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
     await Firebase.initializeApp();
     debugPrint('[FCM_BG] Message: ${message.messageId} | Data: ${message.data}');
+    await _showWhatsAppCallKitFromData(Map<String, dynamic>.from(message.data));
   } catch (e) {
     debugPrint('[FCM_BG] Init skipped: $e');
+  }
+}
+
+// ==============================================================================
+// 🌟 PERSISTENT SESSION STORAGE (SURVIVES APP KILL — LOGS OUT ONLY ON MANUAL LOGOUT)
+// ==============================================================================
+class SessionStorage {
+  static Future<void> saveAstrologerSession() async {
+    if (_isFlutterTest) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('session_role', 'astrologer');
+      await prefs.setBool('astro_is_logged_in', AstrologerState.isLoggedIn);
+      await prefs.setInt('astro_numeric_id', AstrologerState.numericId);
+      await prefs.setString('astro_id_str', AstrologerState.astrologerId);
+      await prefs.setString('astro_name', AstrologerState.name);
+      await prefs.setString('astro_phone', AstrologerState.phone);
+      await prefs.setString('astro_email', AstrologerState.email);
+      await prefs.setString('astro_specialities', AstrologerState.specialities);
+      await prefs.setString('astro_approval', AstrologerState.approvalStatus);
+      await prefs.setDouble('astro_audio_rate', AstrologerState.audioRate);
+      await prefs.setDouble('astro_video_rate', AstrologerState.videoRate);
+      await prefs.setDouble('astro_chat_rate', AstrologerState.chatRate);
+      await prefs.setBool('astro_master_online', AstrologerState.isMasterOnline);
+      await prefs.setBool('astro_chat_online', AstrologerState.isChatOnline);
+      await prefs.setBool('astro_audio_online', AstrologerState.isAudioOnline);
+      await prefs.setBool('astro_video_online', AstrologerState.isVideoOnline);
+    } catch (e) {
+      debugPrint('[SESSION] Save astrologer error: $e');
+    }
+  }
+
+  static Future<void> saveUserSession() async {
+    if (_isFlutterTest) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('session_role', 'user');
+      await prefs.setBool('user_is_logged_in', UserState.isLoggedIn);
+      await prefs.setInt('user_id', UserState.userId);
+      await prefs.setString('user_name', UserState.userName);
+      await prefs.setString('user_phone', UserState.userPhone);
+      await prefs.setDouble('user_wallet', UserState.walletBalance);
+    } catch (e) {
+      debugPrint('[SESSION] Save user error: $e');
+    }
+  }
+
+  static Future<void> restoreSession() async {
+    if (_isFlutterTest) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final role = prefs.getString('session_role') ?? '';
+      if (role == 'astrologer' && (prefs.getBool('astro_is_logged_in') ?? false)) {
+        AstrologerState.isLoggedIn = true;
+        AstrologerState.numericId = prefs.getInt('astro_numeric_id') ?? 1;
+        AstrologerState.astrologerId = prefs.getString('astro_id_str') ?? 'ASTRO_1';
+        AstrologerState.name = prefs.getString('astro_name') ?? 'Guruji S. Sundaramurthy';
+        AstrologerState.phone = prefs.getString('astro_phone') ?? '9876543210';
+        AstrologerState.email = prefs.getString('astro_email') ?? 'sundaramurthy@astrosubam.com';
+        AstrologerState.specialities = prefs.getString('astro_specialities') ?? AstrologerState.specialities;
+        AstrologerState.approvalStatus = prefs.getString('astro_approval') ?? 'approved';
+        AstrologerState.audioRate = prefs.getDouble('astro_audio_rate') ?? 20.0;
+        AstrologerState.videoRate = prefs.getDouble('astro_video_rate') ?? 35.0;
+        AstrologerState.chatRate = prefs.getDouble('astro_chat_rate') ?? 12.0;
+        AstrologerState.isMasterOnline = prefs.getBool('astro_master_online') ?? false;
+        AstrologerState.isChatOnline = prefs.getBool('astro_chat_online') ?? false;
+        AstrologerState.isAudioOnline = prefs.getBool('astro_audio_online') ?? false;
+        AstrologerState.isVideoOnline = prefs.getBool('astro_video_online') ?? false;
+        UserState.isLoggedIn = false;
+      } else if (role == 'user' && (prefs.getBool('user_is_logged_in') ?? false)) {
+        UserState.isLoggedIn = true;
+        UserState.userId = prefs.getInt('user_id') ?? 2;
+        UserState.userName = prefs.getString('user_name') ?? 'Devotee';
+        UserState.userPhone = prefs.getString('user_phone') ?? '';
+        UserState.walletBalance = prefs.getDouble('user_wallet') ?? 100.0;
+        AstrologerState.isLoggedIn = false;
+      }
+    } catch (e) {
+      debugPrint('[SESSION] Restore error: $e');
+    }
+  }
+
+  static Future<void> clearAllSessions() async {
+    if (_isFlutterTest) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('session_role');
+      await prefs.remove('astro_is_logged_in');
+      await prefs.remove('user_is_logged_in');
+      await prefs.clear();
+    } catch (e) {
+      debugPrint('[SESSION] Clear error: $e');
+    }
+  }
+}
+
+// ==============================================================================
+// 🌟 ALWAYS-ON GREEN ASTROLOGER STATUS NOTIFICATION BAR
+// ==============================================================================
+class AstroNotificationService {
+  static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  static bool _initialized = false;
+  static const int _statusNotificationId = 8801;
+  static const String _statusChannelId = 'astro_status_ongoing';
+
+  static Future<void> init() async {
+    if (_isFlutterTest || _initialized) return;
+    try {
+      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const iosInit = DarwinInitializationSettings();
+      await _plugin.initialize(
+        const InitializationSettings(android: androidInit, iOS: iosInit),
+      );
+      _initialized = true;
+    } catch (e) {
+      debugPrint('[NOTIF] Init error: $e');
+    }
+  }
+
+  static Future<void> showAstrologerStatusNotification() async {
+    if (_isFlutterTest || !AstrologerState.isLoggedIn) return;
+    try {
+      await init();
+      final activeModes = <String>[
+        if (AstrologerState.isAudioOnline) 'Call',
+        if (AstrologerState.isChatOnline) 'Chat',
+        if (AstrologerState.isVideoOnline) 'Video',
+      ];
+      final statusLine = AstrologerState.isMasterOnline
+          ? 'Online & Ready${activeModes.isNotEmpty ? " (${activeModes.join(", ")})" : ""} • Listening for calls'
+          : 'Portal Active • Tap Online toggle to receive calls';
+
+      await _plugin.show(
+        _statusNotificationId,
+        '🟢 ${AstrologerState.name}',
+        statusLine,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _statusChannelId,
+            'Astrologer Online Status',
+            channelDescription: 'Persistent status bar displaying active Astrologer name & availability',
+            importance: Importance.low,
+            priority: Priority.low,
+            ongoing: true,
+            autoCancel: false,
+            playSound: false,
+            onlyAlertOnce: true,
+            showWhen: false,
+            color: Color(0xFF10B981),
+            colorized: true,
+            category: AndroidNotificationCategory.service,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[NOTIF] Show green notification skipped: $e');
+    }
+  }
+
+  static Future<void> cancelStatusNotification() async {
+    if (_isFlutterTest) return;
+    try {
+      await init();
+      await _plugin.cancel(_statusNotificationId);
+    } catch (e) {
+      debugPrint('[NOTIF] Cancel error: $e');
+    }
+  }
+}
+
+// ==============================================================================
+// 🌟 WHATSAPP-STYLE CALLKIT BRIDGE (ACCEPT / DECLINE / COLD LAUNCH CONNECT)
+// ==============================================================================
+class CallKitService {
+  static bool _initialized = false;
+  static final Set<String> _handledAcceptSessionIds = <String>{};
+  static final Set<String> _shownCallKitSessionIds = <String>{};
+
+  static Future<void> init() async {
+    if (_isFlutterTest || _initialized) return;
+    _initialized = true;
+    try {
+      FlutterCallkitIncoming.onEvent.listen((CallEvent? event) {
+        switch (event) {
+          case CallEventActionCallAccept(:final callKitParams):
+            _handleCallAccept(callKitParams);
+          case CallEventActionCallDecline(:final callKitParams):
+            _handleCallDecline(callKitParams);
+          case CallEventActionCallEnded(:final callKitParams):
+            final sId = (callKitParams.extra?['session_id'] ?? '').toString();
+            if (sId.isNotEmpty) {
+              _shownCallKitSessionIds.remove(sId);
+            }
+          case CallEventActionCallTimeout(:final id):
+            _shownCallKitSessionIds.removeWhere(
+              (sId) => const Uuid().v5(Namespace.url.value, 'astrosubam:$sId') == id,
+            );
+          default:
+            break;
+        }
+      });
+    } catch (e) {
+      debugPrint('[CALLKIT] Event listener init skipped: $e');
+    }
+  }
+
+  static Future<void> showIncomingCallFromMap(Map<String, dynamic> rawData) async {
+    if (_isFlutterTest) return;
+    final sId = (rawData['session_id'] ?? '').toString().trim();
+    if (sId.isEmpty || _shownCallKitSessionIds.contains(sId)) return;
+    _shownCallKitSessionIds.add(sId);
+    await _showWhatsAppCallKitFromData(rawData);
+  }
+
+  static Future<void> checkActiveCallsOnLaunch() async {
+    if (_isFlutterTest) return;
+    try {
+      final active = await FlutterCallkitIncoming.activeCalls();
+      for (final params in active) {
+        if (params.isAccepted) {
+          await _handleCallAccept(params);
+          break;
+        }
+      }
+    } catch (e) {
+      debugPrint('[CALLKIT] activeCalls check skipped: $e');
+    }
+  }
+
+  static Future<void> _handleCallAccept(CallKitParams params) async {
+    final extra = params.extra ?? <String, dynamic>{};
+    final sessionId = (extra['session_id'] ?? '').toString().trim();
+    if (sessionId.isEmpty || _handledAcceptSessionIds.contains(sessionId)) return;
+    _handledAcceptSessionIds.add(sessionId);
+
+    try {
+      await FlutterCallkitIncoming.endCall(params.id);
+    } catch (_) {}
+
+    final callType = (extra['call_type'] ?? 'audio').toString().toLowerCase();
+    final callerName = (extra['caller_name'] ?? params.nameCaller ?? 'Devotee').toString();
+    final ratePerMin = double.tryParse((extra['rate_per_min'] ?? '20.0').toString()) ?? 20.0;
+    final fallbackChannel = (extra['channel_name'] ?? '').toString();
+    final targetRole = (extra['target_role'] ?? (AstrologerState.isLoggedIn ? 'astrologer' : 'user')).toString();
+
+    // Wait briefly until MaterialApp navigator has mounted after cold start
+    NavigatorState? nav = astroNavigatorKey.currentState;
+    for (int i = 0; i < 15 && nav == null; i++) {
+      await Future.delayed(const Duration(milliseconds: 200));
+      nav = astroNavigatorKey.currentState;
+    }
+    if (nav == null) return;
+
+    if (targetRole == 'astrologer' || AstrologerState.isLoggedIn) {
+      final res = await ApiService.post('/sessions/accept.php', {
+        'session_id': sessionId,
+        'astrologer_id': AstrologerState.numericId,
+      });
+      final roomData = (res['data'] is Map) ? Map<String, dynamic>.from(res['data']) : <String, dynamic>{};
+      final token = roomData['agora_astro_token']?.toString() ?? '';
+      final chName = roomData['channel_name']?.toString() ?? fallbackChannel;
+      final int? agoraUid = (roomData['agora_astro_uid'] as num?)?.toInt();
+
+      if (callType == 'chat') {
+        nav.push(MaterialPageRoute(
+          builder: (_) => AstrologerActiveConsultationScreen(
+            clientName: callerName,
+            consultationType: 'Live Chat',
+            sessionId: sessionId,
+            channelName: chName,
+          ),
+        ));
+      } else {
+        nav.push(MaterialPageRoute(
+          builder: (_) => LiveAgoraCallScreen(
+            astrologer: {
+              'id': AstrologerState.numericId,
+              'name': callerName,
+              'image': 'assets/logo.jpg',
+              'speciality': 'Devotee Consultation',
+            },
+            ratePerMin: ratePerMin,
+            isVideo: callType == 'video',
+            sessionId: sessionId,
+            channelName: chName,
+            agoraToken: token,
+            agoraUid: agoraUid,
+          ),
+        ));
+      }
+    } else {
+      final res = await ApiService.post('/sessions/user_accept.php', {
+        'session_id': sessionId,
+        'user_id': UserState.userId,
+      });
+      final roomData = (res['data'] is Map) ? Map<String, dynamic>.from(res['data']) : <String, dynamic>{};
+      final token = roomData['agora_user_token']?.toString() ?? (roomData['agora_token']?.toString() ?? '');
+      final chName = roomData['channel_name']?.toString() ?? fallbackChannel;
+      final int? agoraUid = (roomData['agora_user_uid'] as num?)?.toInt() ?? (roomData['agora_uid'] as num?)?.toInt();
+      final astroMap = {
+        'id': int.tryParse((extra['astrologer_id'] ?? '1').toString()) ?? 1,
+        'name': callerName,
+        'speciality': 'Vedic Astrology',
+        'image': 'assets/logo.jpg',
+      };
+
+      UserState.isCallActive = true;
+      UserState.activeSessionId = sessionId;
+
+      if (callType == 'chat') {
+        nav.push(MaterialPageRoute(
+          builder: (_) => LiveChatConsultationScreen(
+            astrologer: astroMap,
+            ratePerMin: ratePerMin,
+            sessionId: sessionId,
+            channelName: chName,
+          ),
+        ));
+      } else {
+        nav.push(MaterialPageRoute(
+          builder: (_) => LiveAgoraCallScreen(
+            astrologer: astroMap,
+            ratePerMin: ratePerMin,
+            isVideo: callType == 'video',
+            sessionId: sessionId,
+            channelName: chName,
+            agoraToken: token,
+            agoraUid: agoraUid,
+          ),
+        ));
+      }
+    }
+  }
+
+  static Future<void> _handleCallDecline(CallKitParams params) async {
+    final sessionId = (params.extra?['session_id'] ?? '').toString().trim();
+    _shownCallKitSessionIds.remove(sessionId);
+    try {
+      await FlutterCallkitIncoming.endCall(params.id);
+    } catch (_) {}
+    if (sessionId.isNotEmpty) {
+      await ApiService.post('/sessions/reject.php', {'session_id': sessionId});
+    }
   }
 }
 
@@ -24,7 +458,7 @@ class FcmPushService {
   static String? lastToken;
 
   static Future<void> init() async {
-    if (_initialized) return;
+    if (_initialized || _isFlutterTest) return;
     try {
       await Firebase.initializeApp();
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -44,6 +478,10 @@ class FcmPushService {
 
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         debugPrint('[FCM_FG] ${message.notification?.title} | ${message.data}');
+        final lifecycle = WidgetsBinding.instance.lifecycleState;
+        if (lifecycle != AppLifecycleState.resumed) {
+          CallKitService.showIncomingCallFromMap(Map<String, dynamic>.from(message.data));
+        }
         HapticFeedback.vibrate();
         SystemSound.play(SystemSoundType.alert);
       });
@@ -55,6 +493,7 @@ class FcmPushService {
   }
 
   static Future<void> syncToken({int? userId, int? astrologerId}) async {
+    if (_isFlutterTest) return;
     try {
       await init();
       final token = lastToken ?? await FirebaseMessaging.instance.getToken();
@@ -75,8 +514,17 @@ class FcmPushService {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SessionStorage.restoreSession();
+  await AstroNotificationService.init();
+  await CallKitService.init();
   await FcmPushService.init();
+  if (AstrologerState.isLoggedIn) {
+    await AstroNotificationService.showAstrologerStatusNotification();
+  }
   runApp(const AstroSubamApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    CallKitService.checkActiveCallsOnLaunch();
+  });
 }
 
 // ==============================================================================
@@ -201,6 +649,7 @@ class AstroSubamApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: astroNavigatorKey,
       title: 'AstroSubam - Vedic Astrology & Consultations',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -561,6 +1010,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             'image': astroData['avatar'] ?? 'assets/logo.jpg',
           };
 
+          if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+            CallKitService.showIncomingCallFromMap({
+              'type': 'incoming_call',
+              'action': 'FULL_SCREEN_INCOMING_CALL',
+              'session_id': incomingSessionId,
+              'channel_name': session['channel_name'] ?? '',
+              'call_type': session['type'] ?? 'audio',
+              'rate_per_min': (session['rate_per_min'] ?? 20.0).toString(),
+              'astrologer_id': (astroMap['id'] ?? 1).toString(),
+              'astrologer_name': astroMap['name'] ?? 'Guruji S. Sundaramurthy',
+              'astrologer_avatar': astroMap['image'] ?? 'assets/logo.jpg',
+            });
+          }
+
           _isIncomingCallShowing = true;
           UserState.isCallActive = true;
           UserState.activeSessionId = incomingSessionId;
@@ -784,6 +1247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       Navigator.pop(dCtx);
                                       await ApiService.post('auth/delete_account.php', {'phone': UserState.userPhone});
                                       UserState.isLoggedIn = false;
+                                      await SessionStorage.clearAllSessions();
                                       if (mounted) {
                                         setState(() {});
                                         ScaffoldMessenger.of(context).showSnackBar(
@@ -814,6 +1278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       TextButton(
                         onPressed: () {
                           UserState.isLoggedIn = false;
+                          SessionStorage.clearAllSessions();
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Logged out cleanly.')));
                         },
@@ -2363,6 +2828,95 @@ class PermissionHelper {
       debugPrint('[PERMISSION_ERROR] $e');
       return true;
     }
+  }
+
+  static Future<Map<String, bool>> getAstrologerPermissionStates() async {
+    if (_isFlutterTest) {
+      return {
+        'mic': true,
+        'camera': true,
+        'notification': true,
+        'battery': true,
+        'overlay': true,
+        'fullScreen': true,
+      };
+    }
+    try {
+      final mic = await Permission.microphone.isGranted;
+      final cam = await Permission.camera.isGranted;
+      final notif = await Permission.notification.isGranted;
+      final battery = await Permission.ignoreBatteryOptimizations.isGranted;
+      final overlay = await Permission.systemAlertWindow.isGranted;
+      bool fullScreen = true;
+      try {
+        fullScreen = await FlutterCallkitIncoming.canUseFullScreenIntent() ?? true;
+      } catch (_) {}
+      return {
+        'mic': mic,
+        'camera': cam,
+        'notification': notif,
+        'battery': battery,
+        'overlay': overlay,
+        'fullScreen': fullScreen,
+      };
+    } catch (_) {
+      return {
+        'mic': true,
+        'camera': true,
+        'notification': true,
+        'battery': true,
+        'overlay': true,
+        'fullScreen': true,
+      };
+    }
+  }
+
+  static Future<Map<String, bool>> requestAllAstrologerPermissions({required BuildContext context}) async {
+    if (_isFlutterTest) {
+      return await getAstrologerPermissionStates();
+    }
+    try {
+      await [
+        Permission.microphone,
+        Permission.camera,
+        Permission.notification,
+        Permission.ignoreBatteryOptimizations,
+      ].request();
+
+      if (Platform.isAndroid) {
+        try {
+          await Permission.bluetoothConnect.request();
+        } catch (_) {}
+
+        try {
+          await FlutterCallkitIncoming.requestNotificationPermission({
+            'title': 'Notification Permission',
+            'rationaleMessagePermission': 'Allow AstroSubam notifications to ring and display live status.',
+            'postNotificationMessageRequired': 'Please enable notifications in settings so devotee calls ring reliably.',
+          });
+        } catch (_) {}
+
+        try {
+          if (!(await Permission.systemAlertWindow.isGranted)) {
+            await Permission.systemAlertWindow.request();
+          }
+        } catch (_) {}
+
+        try {
+          final canFull = await FlutterCallkitIncoming.canUseFullScreenIntent() ?? true;
+          if (!canFull) {
+            await FlutterCallkitIncoming.requestFullIntentPermission();
+          }
+        } catch (_) {}
+      }
+
+      if (AstrologerState.isLoggedIn) {
+        await AstroNotificationService.showAstrologerStatusNotification();
+      }
+    } catch (e) {
+      debugPrint('[ALL_PERM_ERROR] $e');
+    }
+    return await getAstrologerPermissionStates();
   }
 }
 
@@ -4869,6 +5423,8 @@ class _AuthScreenState extends State<AuthScreen> {
     }
 
     FcmPushService.syncToken(astrologerId: AstrologerState.numericId);
+    SessionStorage.saveAstrologerSession();
+    AstroNotificationService.showAstrologerStatusNotification();
 
     if (mounted) {
       if (AstrologerState.approvalStatus == 'pending') {
@@ -4906,6 +5462,7 @@ class _AuthScreenState extends State<AuthScreen> {
     UserState.userPhone = phone;
     UserState.isLoggedIn = true;
     FcmPushService.syncToken(userId: UserState.userId);
+    SessionStorage.saveUserSession();
 
     if (mounted) {
       Navigator.pushReplacement(
@@ -5313,6 +5870,8 @@ class PendingApprovalScreen extends StatelessWidget {
                 TextButton(
                   onPressed: () {
                     AstrologerState.isLoggedIn = false;
+                    SessionStorage.clearAllSessions();
+                    AstroNotificationService.cancelStatusNotification();
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (_) => const AuthScreen()),
@@ -5339,9 +5898,19 @@ class AstrologerDashboardScreen extends StatefulWidget {
   State<AstrologerDashboardScreen> createState() => _AstrologerDashboardScreenState();
 }
 
-class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
+class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> with WidgetsBindingObserver {
   Timer? _dashboardPollTimer;
   bool _isIncomingAlertShowing = false;
+  bool _isAllPermissionsGranted = false;
+  bool _permissionSheetShown = false;
+  Map<String, bool> _permStates = {
+    'mic': false,
+    'camera': false,
+    'notification': false,
+    'battery': false,
+    'overlay': false,
+    'fullScreen': false,
+  };
   List<Map<String, dynamic>> _pendingQueue = [];
   int _waitingCount = 0;
   double _todayEarnings = 0.0;
@@ -5351,16 +5920,154 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fetchDashboard();
-    // Prime microphone permission proactively so incoming calls connect with active mic
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        PermissionHelper.ensureCallPermissions(context: context, isVideo: false);
+    FcmPushService.syncToken(astrologerId: AstrologerState.numericId);
+    AstroNotificationService.showAstrologerStatusNotification();
+    if (AstrologerState.isMasterOnline) {
+      ApiService.post('/astrologers/update_status.php', {
+        'astrologer_id': AstrologerState.numericId,
+        'status': 'available',
+      });
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await _refreshPermissionStatus();
+      if (!_isFlutterTest && !_isAllPermissionsGranted && !_permissionSheetShown && mounted) {
+        _permissionSheetShown = true;
+        _showOneClickPermissionSheet();
       }
     });
     _dashboardPollTimer = Timer.periodic(const Duration(milliseconds: 2000), (t) {
       if (mounted) _fetchDashboard();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _refreshPermissionStatus();
+      AstroNotificationService.showAstrologerStatusNotification();
+      CallKitService.checkActiveCallsOnLaunch();
+    }
+  }
+
+  Future<void> _refreshPermissionStatus() async {
+    final states = await PermissionHelper.getAstrologerPermissionStates();
+    if (!mounted) return;
+    setState(() {
+      _permStates = states;
+      _isAllPermissionsGranted = states.values.every((granted) => granted);
+    });
+  }
+
+  void _showOneClickPermissionSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AstroTheme.forestSurface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        bool granting = false;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            Widget chip(String label, bool ok) => Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: ok ? const Color(0xFF064E3B) : AstroTheme.pineDark,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: ok ? const Color(0xFF10B981) : AstroTheme.solarYellow.withAlpha(110)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(ok ? Icons.check_circle : Icons.pending_actions, size: 15, color: ok ? const Color(0xFF34D399) : AstroTheme.solarYellow),
+                  const SizedBox(width: 6),
+                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            );
+
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.verified_user, color: Color(0xFF10B981), size: 24),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '1-Click All Background & Call Permissions',
+                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Approve Microphone, Camera, Notifications, Background Unrestricted Run, Display Over Apps & Lock-Screen Full-Screen Calls in one tap.',
+                    style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      chip('Microphone', _permStates['mic'] ?? false),
+                      chip('Camera', _permStates['camera'] ?? false),
+                      chip('Notifications', _permStates['notification'] ?? false),
+                      chip('Background Run', _permStates['battery'] ?? false),
+                      chip('Display Over Apps', _permStates['overlay'] ?? false),
+                      chip('Lockscreen Full Call', _permStates['fullScreen'] ?? false),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: granting
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                          : const Icon(Icons.bolt),
+                      label: Text(
+                        granting ? 'APPROVING ALL PERMISSIONS...' : 'APPROVE ALL PERMISSIONS (1-CLICK)',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      onPressed: granting
+                          ? null
+                          : () async {
+                              setSheetState(() => granting = true);
+                              final updated = await PermissionHelper.requestAllAstrologerPermissions(context: context);
+                              if (mounted) {
+                                setState(() {
+                                  _permStates = updated;
+                                  _isAllPermissionsGranted = updated.values.every((g) => g);
+                                });
+                              }
+                              if (ctx.mounted) {
+                                setSheetState(() => granting = false);
+                                Navigator.pop(sheetCtx);
+                              }
+                            },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _fetchDashboard() async {
@@ -5402,6 +6109,19 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
     final double rate = (session['rate_per_min'] as num?)?.toDouble() ?? AstrologerState.audioRate;
     final String sessionId = session['session_id'] ?? '';
     final String channelName = session['channel_name'] ?? '';
+
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      CallKitService.showIncomingCallFromMap({
+        'type': 'incoming_request',
+        'action': 'FULL_SCREEN_INCOMING_CALL',
+        'session_id': sessionId,
+        'channel_name': channelName,
+        'call_type': type,
+        'user_name': clientName,
+        'rate_per_min': rate.toString(),
+        'astrologer_id': AstrologerState.numericId.toString(),
+      });
+    }
 
     showDialog(
       context: context,
@@ -5517,6 +6237,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _dashboardPollTimer?.cancel();
     super.dispose();
   }
@@ -5590,8 +6311,19 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.redAccent),
             tooltip: 'Logout',
-            onPressed: () {
+            onPressed: () async {
               AstrologerState.isLoggedIn = false;
+              AstrologerState.isMasterOnline = false;
+              AstrologerState.isAudioOnline = false;
+              AstrologerState.isChatOnline = false;
+              AstrologerState.isVideoOnline = false;
+              await ApiService.post('/astrologers/update_status.php', {
+                'astrologer_id': AstrologerState.numericId,
+                'status': 'offline',
+              });
+              await SessionStorage.clearAllSessions();
+              await AstroNotificationService.cancelStatusNotification();
+              if (!mounted) return;
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(builder: (_) => const AuthScreen()),
@@ -5626,6 +6358,8 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                         AstrologerState.isMasterOnline = st == 'available';
                       });
                       final st = AstrologerState.isMasterOnline ? 'available' : 'offline';
+                      SessionStorage.saveAstrologerSession();
+                      AstroNotificationService.showAstrologerStatusNotification();
                       await ApiService.post('/astrologers/update_status.php', {
                         'astrologer_id': AstrologerState.numericId,
                         'status': st,
@@ -5645,6 +6379,8 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                         AstrologerState.isMasterOnline = st == 'available';
                       });
                       final st = AstrologerState.isMasterOnline ? 'available' : 'offline';
+                      SessionStorage.saveAstrologerSession();
+                      AstroNotificationService.showAstrologerStatusNotification();
                       await ApiService.post('/astrologers/update_status.php', {
                         'astrologer_id': AstrologerState.numericId,
                         'status': st,
@@ -5664,6 +6400,8 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                         AstrologerState.isMasterOnline = st == 'available';
                       });
                       final st = AstrologerState.isMasterOnline ? 'available' : 'offline';
+                      SessionStorage.saveAstrologerSession();
+                      AstroNotificationService.showAstrologerStatusNotification();
                       await ApiService.post('/astrologers/update_status.php', {
                         'astrologer_id': AstrologerState.numericId,
                         'status': st,
@@ -5674,7 +6412,73 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
+
+            // 1-Click All Background & Lock-Screen Call Permissions Banner
+            InkWell(
+              onTap: () async {
+                final updated = await PermissionHelper.requestAllAstrologerPermissions(context: context);
+                if (mounted) {
+                  setState(() {
+                    _permStates = updated;
+                    _isAllPermissionsGranted = updated.values.every((g) => g);
+                  });
+                }
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: _isAllPermissionsGranted ? const Color(0xFF064E3B) : const Color(0xFF1F2937),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _isAllPermissionsGranted ? const Color(0xFF10B981) : AstroTheme.solarYellow.withAlpha(140),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _isAllPermissionsGranted ? Icons.verified_user : Icons.bolt,
+                      color: _isAllPermissionsGranted ? const Color(0xFF34D399) : AstroTheme.solarYellow,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isAllPermissionsGranted
+                                ? '🟢 All Background & Call Permissions Active'
+                                : '⚡ 1-Click Enable All Background & Call Permissions',
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            _isAllPermissionsGranted
+                                ? 'Persistent green status notification active • Lockscreen calls enabled'
+                                : 'Tap once to approve Mic, Camera, Battery Unrestricted, Overlay & Lockscreen Calls',
+                            style: const TextStyle(color: Colors.white70, fontSize: 10),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!_isAllPermissionsGranted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'ALLOW ALL',
+                          style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
 
             // Earnings & Metrics Quick-Glance Cards (Real-Time from DB)
             Row(
@@ -7036,6 +7840,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
       UserState.userPhone = phone;
       UserState.isLoggedIn = true;
       FcmPushService.syncToken(userId: UserState.userId);
+      SessionStorage.saveUserSession();
 
       if (mounted) {
         Navigator.pop(context, true);

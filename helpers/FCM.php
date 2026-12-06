@@ -168,24 +168,35 @@ class FCM {
                 foreach ($data as $k => $v) {
                     $stringData[(string)$k] = (string)$v;
                 }
-                $v1Payload = [
-                    'message' => [
-                        'token' => $deviceToken,
-                        'notification' => [
-                            'title' => $title,
-                            'body'  => $body,
-                        ],
-                        'data' => $stringData,
-                        'android' => [
-                            'priority' => 'HIGH',
-                            'notification' => [
-                                'channel_id' => 'astro_consultation_calls',
-                                'sound'      => 'default',
-                                'notification_priority' => $isFullScreenCall ? 'PRIORITY_MAX' : 'PRIORITY_HIGH',
-                            ],
-                        ],
+                if ($isFullScreenCall) {
+                    $stringData['title'] = $stringData['title'] ?? $title;
+                    $stringData['body']  = $stringData['body']  ?? $body;
+                }
+
+                $v1Message = [
+                    'token'   => $deviceToken,
+                    'data'    => $stringData,
+                    'android' => [
+                        'priority' => 'HIGH',
+                        'ttl'      => $isFullScreenCall ? '35s' : '300s',
                     ],
                 ];
+
+                // For WhatsApp-style full-screen CallKit wakeups (when screen is off / app killed),
+                // omit top-level 'notification' so Android immediately invokes the background handler!
+                if (!$isFullScreenCall) {
+                    $v1Message['notification'] = [
+                        'title' => $title,
+                        'body'  => $body,
+                    ];
+                    $v1Message['android']['notification'] = [
+                        'channel_id'            => 'astro_consultation_calls',
+                        'sound'                 => 'default',
+                        'notification_priority' => 'PRIORITY_HIGH',
+                    ];
+                }
+
+                $v1Payload = ['message' => $v1Message];
 
                 $projectId = $serviceAccount['project_id'];
                 $v1Url = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
