@@ -38,6 +38,18 @@ if (!$astrologer) {
     Response::json(false, 'Astrologer profile not found');
 }
 
+// Auto-heal stale 'busy' state if no active/ringing consultation exists for this astrologer
+if (($astrologer['call_status'] ?? '') === 'busy') {
+    try {
+        $actStmt = $db->prepare("SELECT COUNT(*) FROM consultation_sessions WHERE astrologer_id = ? AND status IN ('active', 'ringing_user')");
+        $actStmt->execute([$astroId]);
+        if ((int)$actStmt->fetchColumn() === 0) {
+            $db->prepare("UPDATE astrologers SET call_status = 'available' WHERE id = ?")->execute([$astroId]);
+            $astrologer['call_status'] = 'available';
+        }
+    } catch (\Throwable $t) {}
+}
+
 // 2. Calculate Today's Earnings (Strictly real data from completed sessions today)
 if ($driver === 'sqlite') {
     $teStmt = $db->prepare("SELECT COALESCE(SUM(astrologer_share), 0) FROM consultation_sessions 

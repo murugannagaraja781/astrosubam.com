@@ -285,6 +285,16 @@ class CallKitService {
   static final Set<String> _handledAcceptSessionIds = <String>{};
   static final Set<String> _shownCallKitSessionIds = <String>{};
 
+  static bool isSessionAlreadyHandled(String sessionId) {
+    return _handledAcceptSessionIds.contains(sessionId) || _shownCallKitSessionIds.contains(sessionId);
+  }
+
+  static void markSessionHandled(String sessionId) {
+    if (sessionId.isEmpty) return;
+    _handledAcceptSessionIds.add(sessionId);
+    _shownCallKitSessionIds.add(sessionId);
+  }
+
   static Future<void> init() async {
     if (_isFlutterTest || _initialized) return;
     _initialized = true;
@@ -478,6 +488,11 @@ class FcmPushService {
 
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         debugPrint('[FCM_FG] ${message.notification?.title} | ${message.data}');
+        final msgType = (message.data['type'] ?? '').toString();
+        final sId = (message.data['session_id'] ?? '').toString();
+        if (msgType == 'incoming_call' && (UserState.isCallActive || (sId.isNotEmpty && UserState.activeSessionId == sId))) {
+          return;
+        }
         final lifecycle = WidgetsBinding.instance.lifecycleState;
         if (lifecycle != AppLifecycleState.resumed) {
           CallKitService.showIncomingCallFromMap(Map<String, dynamic>.from(message.data));
@@ -2099,7 +2114,7 @@ class AstrologerCard extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               backgroundColor: AstroTheme.forestSurface,
-              content: Text('Astrologer is currently busy or declined the request. Please try again.',
+              content: Text('Consultation request cancelled or declined. Please try again.',
                   style: TextStyle(color: AstroTheme.solarYellow)),
             ),
           );
@@ -2231,13 +2246,14 @@ class _OutgoingCallingDialogState extends State<OutgoingCallingDialog> with Sing
     if (_sessionId != null) {
       await ApiService.post('/sessions/reject.php', {'session_id': _sessionId});
     }
+    UserState.fetchAstrologers();
     if (!mounted) return;
     Navigator.pop(context);
     if (timeout) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AstroTheme.forestSurface,
-          content: Text('Astrologer is currently busy. Please try again or book an appointment.', style: TextStyle(color: AstroTheme.solarYellow)),
+          content: Text('No answer from Astrologer right now. Please try again.', style: TextStyle(color: AstroTheme.solarYellow)),
         ),
       );
     } else {
@@ -3277,6 +3293,19 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
     _connectionTimeoutTimer?.cancel();
     _statusPoller?.cancel();
 
+    if (widget.sessionId != null) {
+      ApiService.post('/sessions/end.php', {
+        'session_id': widget.sessionId,
+        'duration_seconds': _isMediaConnected ? _seconds : 0,
+        'rating': 5,
+        'ended_by': _isAstrologerMode ? 'astrologer' : 'user',
+      }).then((_) {
+        UserState.fetchAstrologers();
+      });
+    } else {
+      UserState.fetchAstrologers();
+    }
+
     if (_isAstrologerMode) {
       if (widget.sessionId != null) {
         ApiService.get('/sessions/check_status.php?session_id=${Uri.encodeComponent(widget.sessionId!)}').then((res) {
@@ -3422,7 +3451,10 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
             }
           }
         }
+        UserState.fetchAstrologers();
       });
+    } else {
+      UserState.fetchAstrologers();
     }
 
     showDialog(
@@ -4025,6 +4057,7 @@ class _LiveChatConsultationScreenState extends State<LiveChatConsultationScreen>
           _totalDeducted = (endRes['data']['total_deducted'] as num).toDouble();
         }
       }
+      UserState.fetchAstrologers();
     }
 
     if (!mounted) return;
@@ -5901,6 +5934,7 @@ class AstrologerDashboardScreen extends StatefulWidget {
 class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> with WidgetsBindingObserver {
   Timer? _dashboardPollTimer;
   bool _isIncomingAlertShowing = false;
+  final Set<String> _alertedSessionIds = <String>{};
   bool _isAllPermissionsGranted = false;
   bool _permissionSheetShown = false;
   Map<String, bool> _permStates = {
@@ -6102,12 +6136,18 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> w
   }
 
   void _triggerRealIncomingCallAlert(Map<String, dynamic> session) {
-    setState(() => _isIncomingAlertShowing = true);
+    final String sessionId = (session['session_id'] ?? '').toString().trim();
+    if (sessionId.isEmpty ||
+        _alertedSessionIds.contains(sessionId) ||
+        CallKitService.isSessionAlreadyHandled(sessionId)) {
+      return;
+    }
+    _alertedSessionIds.add(sessionId);
+
     final String clientName = session['user_name'] ?? 'Devotee User';
     final String clientPhone = session['user_phone'] ?? '';
     final String type = session['type'] ?? 'audio';
     final double rate = (session['rate_per_min'] as num?)?.toDouble() ?? AstrologerState.audioRate;
-    final String sessionId = session['session_id'] ?? '';
     final String channelName = session['channel_name'] ?? '';
 
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
@@ -6121,8 +6161,10 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> w
         'rate_per_min': rate.toString(),
         'astrologer_id': AstrologerState.numericId.toString(),
       });
+      return;
     }
 
+    setState(() => _isIncomingAlertShowing = true);
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -6133,6 +6175,12 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> w
         ratePerMin: rate,
         sessionId: sessionId,
         onAccept: () async {
+          CallKitService.markSessionHandled(sessionId);
+          if (!_isFlutterTest) {
+            try {
+              await FlutterCallkitIncoming.endAllCalls();
+            } catch (_) {}
+          }
           setState(() => _isIncomingAlertShowing = false);
           final res = await ApiService.post('/sessions/accept.php', {
             'session_id': sessionId,
@@ -6180,6 +6228,12 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> w
           }
         },
         onDecline: () async {
+          CallKitService.markSessionHandled(sessionId);
+          if (!_isFlutterTest) {
+            try {
+              await FlutterCallkitIncoming.endAllCalls();
+            } catch (_) {}
+          }
           setState(() => _isIncomingAlertShowing = false);
           await ApiService.post('/sessions/reject.php', {'session_id': sessionId});
         },

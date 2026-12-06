@@ -4,6 +4,14 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/Response.php';
 
 $db = getDb();
+
+// Auto-heal any astrologer stuck in 'busy' when they have 0 active/ringing sessions
+try {
+    $db->exec("UPDATE astrologers SET call_status = 'available' 
+               WHERE call_status = 'busy' 
+               AND id NOT IN (SELECT DISTINCT astrologer_id FROM consultation_sessions WHERE status IN ('active', 'ringing_user'))");
+} catch (\Throwable $t) {}
+
 $status = $_GET['status'] ?? 'all'; // available | all
 $search = $_GET['search'] ?? '';
 

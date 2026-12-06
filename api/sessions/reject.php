@@ -22,6 +22,12 @@ if (!$session) {
 }
 
 if ($session['status'] === 'active' || $session['status'] === 'completed') {
+    // Ensure astrologer does not stay stuck in 'busy' if no other active session exists
+    $actStmt = $db->prepare("SELECT COUNT(*) FROM consultation_sessions WHERE astrologer_id = ? AND status IN ('active', 'ringing_user') AND id != ?");
+    $actStmt->execute([$session['astrologer_id'], $session['id']]);
+    if ((int)$actStmt->fetchColumn() === 0 && $session['status'] === 'completed') {
+        $db->prepare("UPDATE astrologers SET call_status = 'available' WHERE id = ? AND call_status = 'busy'")->execute([$session['astrologer_id']]);
+    }
     Response::json(true, 'Session is already active or completed.', [
         'session_id' => $sessionId,
         'status'     => $session['status']
@@ -31,7 +37,7 @@ if ($session['status'] === 'active' || $session['status'] === 'completed') {
 
 if ($session['status'] === 'requested' || $session['status'] === 'ringing_user') {
     $db->prepare("UPDATE consultation_sessions SET status = 'cancelled', end_time = CURRENT_TIMESTAMP WHERE id = ?")->execute([$session['id']]);
-    $db->prepare("UPDATE astrologers SET call_status = 'available' WHERE id = ?")->execute([$session['astrologer_id']]);
+    $db->prepare("UPDATE astrologers SET call_status = 'available' WHERE id = ? AND call_status = 'busy'")->execute([$session['astrologer_id']]);
 }
 
 Response::json(true, 'Session has been cancelled/declined.', [

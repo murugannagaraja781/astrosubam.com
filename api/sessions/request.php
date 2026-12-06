@@ -127,15 +127,22 @@ if ($driver === 'sqlite') {
 
 // 1. Deduplication guard FIRST: Check if active or requested session already exists within last 30 seconds
 try {
-    $existingStmt = $db->prepare("SELECT * FROM consultation_sessions 
-                                  WHERE user_id = ? AND astrologer_id = ? AND status IN ('requested', 'ringing_user', 'active') 
-                                  ORDER BY id DESC LIMIT 1");
+    if ($driver === 'sqlite') {
+        $existingStmt = $db->prepare("SELECT *, (strftime('%s', 'now') - strftime('%s', created_at)) as age_secs
+                                      FROM consultation_sessions 
+                                      WHERE user_id = ? AND astrologer_id = ? AND status IN ('requested', 'ringing_user', 'active') 
+                                      ORDER BY id DESC LIMIT 1");
+    } else {
+        $existingStmt = $db->prepare("SELECT *, TIMESTAMPDIFF(SECOND, created_at, NOW()) as age_secs
+                                      FROM consultation_sessions 
+                                      WHERE user_id = ? AND astrologer_id = ? AND status IN ('requested', 'ringing_user', 'active') 
+                                      ORDER BY id DESC LIMIT 1");
+    }
     $existingStmt->execute([$userId, $astrologerId]);
     $existing = $existingStmt->fetch();
     if ($existing) {
-        $createdAtStr = (string)($existing['created_at'] ?? '');
-        $createdTs = !empty($createdAtStr) ? strtotime($createdAtStr) : time();
-        $age = time() - $createdTs;
+        $age = isset($existing['age_secs']) ? (int)$existing['age_secs'] : 0;
+        if ($age < 0) $age = 0;
         // If created within last 30 seconds, return the existing session! Do NOT duplicate!
         if ($age < 30) {
             require_once __DIR__ . '/../../helpers/AgoraToken.php';
