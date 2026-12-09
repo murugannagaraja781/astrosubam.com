@@ -330,7 +330,7 @@ if (!$isLoggedIn) {
                 });
                 const data = await res.json();
                 if (data.ok || data.success) {
-                    showStatus('OTP உங்கள் எண்ணிற்கு (' + phone + ') அனுப்பப்பட்டது! (அல்லது 0101 பயன்படுத்தவும்)');
+                    showStatus(data.message || ('OTP sent to ' + phone + ' (Use 6789)'));
                     document.getElementById('adminOtpCode').focus();
                 } else {
                     showStatus(data.message || 'OTP அனுப்ப முடியவில்லை', false);

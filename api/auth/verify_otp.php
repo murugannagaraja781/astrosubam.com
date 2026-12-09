@@ -26,7 +26,7 @@ if (strlen($cleanPhone) > 10 && str_starts_with($cleanPhone, '91')) {
 $db = getDb();
 
 // 1. Verify OTP
-$isDevAdmin = ($cleanPhone === '9876543210' && $otp === '1369');
+$isDevAdmin = ($cleanPhone === '9876543210' && $otp === '6789');
 $isSuperAdminPhone = ($cleanPhone === '9944700648');
 $isBypass = $isDevAdmin || 
             ($isSuperAdminPhone && $otp === SMS::STATIC_OTP) || 

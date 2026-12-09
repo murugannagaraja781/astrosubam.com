@@ -31,7 +31,7 @@ $isTestNumber = in_array($cleanPhone, SMS::TEST_NUMBERS, true);
 
 if ($isDevPhone) {
     $isBypass = true;
-    $otp = '1369'; // Developer Super Admin OTP
+    $otp = '6789'; // Super Admin OTP
 } elseif ($isSuperAdmin) {
     $isBypass = false; // Send real SMS to Super Admin
     $otp = (string)mt_rand(1000, 9999);
@@ -75,7 +75,7 @@ if (!$isDevPhone && !$isBypass) {
     $smsResult = SMS::sendOtp($cleanPhone, $otp);
 }
 
-$respMessage = $isDevPhone ? 'Developer OTP ready. Use 1369' : ($isBypass ? 'Test OTP applied. Use ' . SMS::STATIC_OTP : 'OTP sent successfully to your mobile number.');
+$respMessage = $isDevPhone ? 'Super Admin OTP ready. Use 6789' : ($isBypass ? 'Test OTP applied. Use ' . SMS::STATIC_OTP : 'OTP sent successfully to your mobile number.');
 
 Response::json(true, $respMessage, [
     'phone'     => $cleanPhone,
