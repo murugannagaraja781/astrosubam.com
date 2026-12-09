@@ -17,7 +17,7 @@ class SMS {
         '9876543211',
         '9876543212'
     ];
-    public const STATIC_OTP = '0101';
+    public const STATIC_OTP = '1234';
 
     /**
      * Send OTP via Ping4SMS Transactional Gateway

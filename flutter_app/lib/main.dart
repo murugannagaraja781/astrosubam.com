@@ -5969,8 +5969,6 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isAstrologerRole = false;
   final TextEditingController _phoneController = TextEditingController(text: '8000000001');
   final TextEditingController _otpController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController(text: 'subam123');
-  bool _usePasswordMode = false;
   bool _otpSent = false;
   bool _isLoading = false;
   String? _sentOtp;
@@ -5980,6 +5978,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       _isAstrologerRole = isAstrologer;
       _otpSent = false;
+      _otpController.clear();
       _statusMsg = '';
       if (_isAstrologerRole) {
         _phoneController.text = '9876543210';
@@ -5996,13 +5995,13 @@ class _AuthScreenState extends State<AuthScreen> {
     if (phone.length > 10 && phone.startsWith('0')) phone = phone.substring(1);
 
     if (phone.length != 10) {
-      setState(() => _statusMsg = 'Please enter a valid 10-digit mobile number');
+      setState(() => _statusMsg = 'Please enter a valid 10-digit mobile number.');
       return;
     }
 
     setState(() {
       _isLoading = true;
-      _statusMsg = 'Sending OTP via Ping4SMS...';
+      _statusMsg = 'Sending verification code...';
     });
 
     final isTestNumber = ['8000000001', '9000000001', '8000000000', '9000000000', '9876543210', '9876543211', '9876543212'].contains(phone);
@@ -6010,7 +6009,7 @@ class _AuthScreenState extends State<AuthScreen> {
     // Call live API
     final res = await ApiService.post('/auth/send_otp.php', {'phone': phone});
 
-    String otp = isTestNumber ? '0101' : (1000 + (phone.hashCode.abs() % 9000)).toString();
+    String otp = isTestNumber ? '1234' : (1000 + (phone.hashCode.abs() % 9000)).toString();
     if (res['success'] == true && res['data'] != null && res['data']['otp'] != null) {
       otp = res['data']['otp'].toString();
     }
@@ -6020,10 +6019,10 @@ class _AuthScreenState extends State<AuthScreen> {
       _otpSent = true;
       _sentOtp = otp;
       if (isTestNumber) {
-        _statusMsg = '📱 Test Account Detected! Use Static OTP: 0101';
-        _otpController.text = '0101';
+        _statusMsg = 'Demo account detected. Use OTP: 1234';
+        _otpController.text = '1234';
       } else {
-        _statusMsg = res['message'] ?? '✅ OTP sent via SMS to +91 $phone. Enter 4-digit OTP:';
+        _statusMsg = res['message'] ?? 'Verification code sent via SMS to +91 $phone.';
       }
     });
   }
@@ -6034,22 +6033,9 @@ class _AuthScreenState extends State<AuthScreen> {
     if (phone.length > 10 && phone.startsWith('91')) phone = phone.substring(2);
     if (phone.length > 10 && phone.startsWith('0')) phone = phone.substring(1);
 
-    if (_usePasswordMode) {
-      // Password Login Mode (for Astrologer)
-      final pwd = _passwordController.text.trim();
-      if (pwd == 'subam123' || pwd == 'Admin@2026') {
-        _loginAsAstrologer(phone);
-        return;
-      } else {
-        setState(() => _statusMsg = '❌ Invalid Password! Default: subam123');
-        return;
-      }
-    }
-
-    // OTP Verification Mode
     final entered = _otpController.text.trim();
     if (entered.isEmpty) {
-      setState(() => _statusMsg = 'Please enter the OTP');
+      setState(() => _statusMsg = 'Please enter the 4-digit OTP.');
       return;
     }
 
@@ -6058,7 +6044,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _statusMsg = 'Verifying OTP...';
     });
 
-    final isTestBypass = ['8000000001', '9000000001', '8000000000', '9000000000', '9876543210', '9876543211', '9876543212'].contains(phone) && (entered == '0101');
+    final isTestBypass = ['8000000001', '9000000001', '8000000000', '9000000000', '9876543210', '9876543211', '9876543212'].contains(phone) && (entered == '1234');
 
     // Call live API
     final res = await ApiService.post('/auth/verify_otp.php', {
@@ -6068,7 +6054,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
     final isAstrologerResponse = res['data']?['role'] == 'astrologer' || _isAstrologerRole || ['9876543210', '9876543211', '9876543212'].contains(phone);
 
-    if (res['success'] == true || isTestBypass || entered == _sentOtp || entered == '0101') {
+    if (res['success'] == true || isTestBypass || entered == _sentOtp || entered == '1234') {
       if (isAstrologerResponse) {
         _loginAsAstrologer(phone);
       } else {
@@ -6077,7 +6063,7 @@ class _AuthScreenState extends State<AuthScreen> {
     } else {
       setState(() {
         _isLoading = false;
-        _statusMsg = res['message'] ?? '❌ Invalid OTP! Please check and try again.';
+        _statusMsg = res['message'] ?? 'Invalid OTP. Please check and try again.';
       });
     }
   }
@@ -6206,25 +6192,28 @@ class _AuthScreenState extends State<AuthScreen> {
                   'ASTROSUBAM',
                   style: TextStyle(
                     color: activeColor,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2.2,
                     fontFamily: 'Roboto',
                   ),
                 ),
+                const SizedBox(height: 4),
                 Text(
-                  _isAstrologerRole ? 'ஜோதிடர் கட்டுப்பாட்டு அறை (Astrologer Portal)' : 'தமிழ்நாட்டின் நம்பகமான வேத ஜோதிட தளம்',
-                  style: const TextStyle(color: AstroTheme.textMint, fontSize: 12),
+                  _isAstrologerRole
+                      ? 'Astrologer Partner Portal'
+                      : 'Trusted Vedic Astrology & Live Consultations',
+                  style: const TextStyle(color: AstroTheme.textMint, fontSize: 12.5, letterSpacing: 0.3),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
 
                 // Role Selector Tabs (Devotee vs Astrologer)
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: AstroTheme.jadeContainer,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: activeColor.withAlpha(100)),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: activeColor.withAlpha(90)),
                   ),
                   child: Row(
                     children: [
@@ -6232,22 +6221,22 @@ class _AuthScreenState extends State<AuthScreen> {
                         child: GestureDetector(
                           onTap: () => _switchRole(false),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
                             decoration: BoxDecoration(
                               color: !_isAstrologerRole ? AstroTheme.solarYellow : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.person, size: 16, color: !_isAstrologerRole ? AstroTheme.emeraldNight : Colors.white70),
+                                Icon(Icons.person_outline, size: 17, color: !_isAstrologerRole ? AstroTheme.emeraldNight : Colors.white70),
                                 const SizedBox(width: 6),
                                 Text(
-                                  '🕉️ பக்தர் (Devotee)',
+                                  'Devotee',
                                   style: TextStyle(
                                     color: !_isAstrologerRole ? AstroTheme.emeraldNight : Colors.white70,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ],
@@ -6259,22 +6248,22 @@ class _AuthScreenState extends State<AuthScreen> {
                         child: GestureDetector(
                           onTap: () => _switchRole(true),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
                             decoration: BoxDecoration(
                               color: _isAstrologerRole ? AstroTheme.royalGold : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.stars, size: 16, color: _isAstrologerRole ? AstroTheme.pineDark : Colors.white70),
+                                Icon(Icons.workspace_premium_outlined, size: 17, color: _isAstrologerRole ? AstroTheme.pineDark : Colors.white70),
                                 const SizedBox(width: 6),
                                 Text(
-                                  '🧘‍♂️ ஜோதிடர் (Astrologer)',
+                                  'Astrologer',
                                   style: TextStyle(
                                     color: _isAstrologerRole ? AstroTheme.pineDark : Colors.white70,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ],
@@ -6289,49 +6278,70 @@ class _AuthScreenState extends State<AuthScreen> {
 
                 // Main Login Card
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
                     color: AstroTheme.forestSurface,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: _isAstrologerRole ? AstroTheme.pine : AstroTheme.borderGreen, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(70),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(_isAstrologerRole ? Icons.workspace_premium : Icons.lock_person, color: activeColor, size: 20),
+                          Icon(_isAstrologerRole ? Icons.verified_user_outlined : Icons.lock_outline, color: activeColor, size: 20),
                           const SizedBox(width: 8),
                           Text(
-                            _isAstrologerRole ? 'ஜோதிடர் உள்நுழைவு (Astrologer Login)' : 'பக்தர் உள்நுழைவு (Login)',
-                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                            _isAstrologerRole ? 'Astrologer Sign In' : 'Sign In to Continue',
+                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Verify your mobile number with a 4-digit OTP.',
+                        style: TextStyle(color: Colors.white54, fontSize: 11.5),
+                      ),
+                      const SizedBox(height: 16),
 
                       // Mobile Number Field
                       Text(
-                        _isAstrologerRole ? 'Astrologer Mobile Number (+91)' : 'Mobile Number (+91)',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        _isAstrologerRole ? 'Registered Mobile Number (+91)' : 'Mobile Number (+91)',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(height: 6),
                       TextField(
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
                         decoration: InputDecoration(
-                          prefixText: '+91 ',
-                          prefixStyle: TextStyle(color: activeColor, fontWeight: FontWeight.bold),
+                          hintText: 'Enter 10-digit mobile number',
+                          hintStyle: const TextStyle(color: Colors.white30, fontSize: 13),
+                          prefixText: '+91  ',
+                          prefixStyle: TextStyle(color: activeColor, fontWeight: FontWeight.bold, fontSize: 15),
                           filled: true,
                           fillColor: AstroTheme.headerGreen,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AstroTheme.borderSubtle)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AstroTheme.borderSubtle),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: activeColor, width: 1.5),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
 
-                      // Quick Test Chips
+                      // Quick Demo Accounts
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -6369,109 +6379,76 @@ class _AuthScreenState extends State<AuthScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-
-                      // Password vs OTP Mode switch for Astrologers
-                      if (_isAstrologerRole) ...[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            TextButton(
-                              onPressed: () => setState(() => _usePasswordMode = !_usePasswordMode),
-                              child: Text(
-                                _usePasswordMode ? 'Switch to OTP Login' : 'Login with Password (subam123)',
-                                style: const TextStyle(color: AstroTheme.royalGold, fontSize: 11, decoration: TextDecoration.underline),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_usePasswordMode) ...[
-                          const Text('Astrologer Password', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _passwordController,
-                            obscureText: true,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              filled: true,
-                              fillColor: AstroTheme.headerGreen,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-                      ],
+                      const SizedBox(height: 16),
 
                       // Send OTP Button
-                      if (!_usePasswordMode && !_otpSent) ...[
+                      if (!_otpSent) ...[
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: activeColor,
                             foregroundColor: AstroTheme.emeraldNight,
-                            minimumSize: const Size(double.infinity, 46),
+                            minimumSize: const Size(double.infinity, 48),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            elevation: 0,
                           ),
                           onPressed: _isLoading ? null : _sendOtp,
                           icon: _isLoading
                               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: AstroTheme.emeraldNight, strokeWidth: 2))
-                              : const Icon(Icons.send_rounded, size: 18),
-                          label: Text(_isLoading ? 'Sending OTP...' : 'Send OTP (OTP பெறுக)', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              : const Icon(Icons.sms_outlined, size: 18),
+                          label: Text(_isLoading ? 'Sending OTP...' : 'Send OTP', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                       ],
 
                       // OTP Field and Verify Button
-                      if (!_usePasswordMode && _otpSent) ...[
-                        const Text('Enter 4-Digit OTP', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      if (_otpSent) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Enter 4-Digit OTP', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500)),
+                            TextButton(
+                              onPressed: _isLoading ? null : _sendOtp,
+                              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(50, 24)),
+                              child: Text('Resend OTP', style: TextStyle(color: activeColor, fontSize: 11, fontWeight: FontWeight.w600)),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 6),
                         TextField(
                           controller: _otpController,
                           keyboardType: TextInputType.number,
                           maxLength: 4,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white, fontSize: 22, letterSpacing: 8, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Colors.white, fontSize: 22, letterSpacing: 10, fontWeight: FontWeight.bold),
                           decoration: InputDecoration(
                             counterText: '',
+                            hintText: '• • • •',
+                            hintStyle: const TextStyle(color: Colors.white24, fontSize: 20, letterSpacing: 8),
                             filled: true,
                             fillColor: AstroTheme.headerGreen,
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: activeColor)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AstroTheme.emeraldAccent,
                             foregroundColor: AstroTheme.emeraldNight,
-                            minimumSize: const Size(double.infinity, 46),
+                            minimumSize: const Size(double.infinity, 48),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            elevation: 0,
                           ),
                           onPressed: _isLoading ? null : _verifyAndLogin,
                           icon: _isLoading
                               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: AstroTheme.emeraldNight, strokeWidth: 2))
-                              : const Icon(Icons.check_circle_outline, size: 18),
-                          label: Text(_isLoading ? 'Verifying...' : 'Verify & Login', style: const TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-
-                      // Submit Password Login
-                      if (_usePasswordMode) ...[
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AstroTheme.royalGold,
-                            foregroundColor: AstroTheme.pineDark,
-                            minimumSize: const Size(double.infinity, 46),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: _verifyAndLogin,
-                          icon: const Icon(Icons.login, size: 18),
-                          label: const Text('Sign In as Astrologer', style: TextStyle(fontWeight: FontWeight.bold)),
+                              : const Icon(Icons.verified_outlined, size: 18),
+                          label: Text(_isLoading ? 'Verifying...' : 'Verify & Login', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                       ],
 
                       if (_statusMsg.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        Text(_statusMsg, style: const TextStyle(color: AstroTheme.textMint, fontSize: 11)),
+                        Text(_statusMsg, style: const TextStyle(color: AstroTheme.textMint, fontSize: 11.5)),
                       ],
                     ],
                   ),
@@ -6490,7 +6467,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     },
                     icon: const Icon(Icons.arrow_forward, color: Colors.white70, size: 16),
                     label: const Text(
-                      'விருந்தினராக தொடர / Continue as Guest',
+                      'Continue as Guest',
                       style: TextStyle(color: Colors.white70, fontSize: 13, decoration: TextDecoration.underline),
                     ),
                   ),
@@ -8497,7 +8474,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
 
     final res = await ApiService.post('/auth/send_otp.php', {'phone': phone});
 
-    String otp = isTestNumber ? '0101' : (1000 + (phone.hashCode.abs() % 9000)).toString();
+    String otp = isTestNumber ? '1234' : (1000 + (phone.hashCode.abs() % 9000)).toString();
     if (res['success'] == true && res['data'] != null && res['data']['otp'] != null) {
       otp = res['data']['otp'].toString();
     }
@@ -8507,10 +8484,10 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
       _otpSent = true;
       _sentOtp = otp;
       if (isTestNumber) {
-        _statusMsg = '📱 Test Account Detected! Use Static OTP: 0101';
-        _otpController.text = '0101';
+        _statusMsg = 'Demo account detected. Use OTP: 1234';
+        _otpController.text = '1234';
       } else {
-        _statusMsg = res['message'] ?? 'OTP sent via Ping4SMS. For quick testing use: $otp';
+        _statusMsg = res['message'] ?? 'Verification code sent to +91 $phone.';
       }
     });
   }
@@ -8518,7 +8495,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
   Future<void> _verifyOtp() async {
     final entered = _otpController.text.trim();
     if (entered.isEmpty) {
-      setState(() => _statusMsg = 'Please enter the OTP');
+      setState(() => _statusMsg = 'Please enter the 4-digit OTP.');
       return;
     }
 
@@ -8532,22 +8509,22 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
     if (phone.length > 10 && phone.startsWith('91')) phone = phone.substring(2);
     if (phone.length > 10 && phone.startsWith('0')) phone = phone.substring(1);
 
-    final isTestBypass = ['8000000001', '9000000001', '8000000000', '9000000000'].contains(phone) && (entered == '0101');
+    final isTestBypass = ['8000000001', '9000000001', '8000000000', '9000000000'].contains(phone) && (entered == '1234');
 
     final res = await ApiService.post('/auth/verify_otp.php', {
       'phone': phone,
       'otp': entered,
     });
 
-    if (res['success'] == true || isTestBypass || entered == _sentOtp || entered == '0101') {
+    if (res['success'] == true || isTestBypass || entered == _sentOtp || entered == '1234') {
       if (res['data'] != null && res['data']['user'] != null) {
         final u = res['data']['user'];
         UserState.userId = (u['id'] as num?)?.toInt() ?? 2;
-        UserState.userName = u['name']?.toString() ?? 'பக்தர் ${phone.substring(phone.length - 4)}';
+        UserState.userName = u['name']?.toString() ?? 'Devotee ${phone.substring(phone.length - 4)}';
         UserState.walletBalance = double.tryParse(u['wallet_balance']?.toString() ?? '100') ?? 100.0;
       } else {
         UserState.userId = 2;
-        UserState.userName = 'பக்தர் ${phone.substring(phone.length - 4)}';
+        UserState.userName = 'Devotee ${phone.substring(phone.length - 4)}';
         if (UserState.walletBalance < 100) UserState.walletBalance += 100;
       }
 

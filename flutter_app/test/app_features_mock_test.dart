@@ -38,24 +38,26 @@ void main() {
 
       // Verify app launched directly on AuthScreen
       expect(find.text('ASTROSUBAM'), findsOneWidget);
-      expect(find.text('பக்தர் உள்நுழைவு (Login)'), findsOneWidget);
+      expect(find.text('Sign In to Continue'), findsOneWidget);
 
       // Tap Send OTP
-      final sendOtpBtn = find.text('Send OTP (OTP பெறுக)');
+      final sendOtpBtn = find.text('Send OTP');
       expect(sendOtpBtn, findsOneWidget);
       await tester.tap(sendOtpBtn);
       await tester.pump();
 
       // Check Test Account Bypass Message
-      expect(find.text('📱 Test Account Detected! Use Static OTP: 0101'), findsOneWidget);
+      expect(find.text('Demo account detected. Use OTP: 1234'), findsOneWidget);
 
-      // Enter OTP 0101
+      // Enter OTP 1234
       final otpFields = find.byType(TextField);
-      await tester.enterText(otpFields.last, '0101');
+      await tester.enterText(otpFields.last, '1234');
       await tester.pump();
 
       // Tap Verify & Login
       final verifyBtn = find.text('Verify & Login');
+      await tester.ensureVisible(verifyBtn);
+      await tester.pumpAndSettle();
       await tester.tap(verifyBtn);
       await tester.pumpAndSettle();
 
@@ -228,7 +230,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap Astrologer Role Tab
-      final astroRoleTab = find.text('🧘‍♂️ ஜோதிடர் (Astrologer)');
+      final astroRoleTab = find.text('Astrologer');
       expect(astroRoleTab, findsOneWidget);
       await tester.tap(astroRoleTab);
       await tester.pumpAndSettle();
@@ -240,18 +242,18 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap Send OTP
-      final sendOtpBtn = find.text('Send OTP (OTP பெறுக)');
+      final sendOtpBtn = find.text('Send OTP');
       await tester.ensureVisible(sendOtpBtn);
       await tester.pumpAndSettle();
       await tester.tap(sendOtpBtn);
       await tester.pumpAndSettle();
 
       // Verify OTP banner
-      expect(find.text('📱 Test Account Detected! Use Static OTP: 0101'), findsOneWidget);
+      expect(find.text('Demo account detected. Use OTP: 1234'), findsOneWidget);
 
-      // Enter OTP 0101
+      // Enter OTP 1234
       final otpFields = find.byType(TextField);
-      await tester.enterText(otpFields.last, '0101');
+      await tester.enterText(otpFields.last, '1234');
       await tester.pumpAndSettle();
 
       // Ensure Verify Button is visible and tap
