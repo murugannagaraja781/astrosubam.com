@@ -134,6 +134,7 @@ class SessionStorage {
       await prefs.setBool('astro_chat_online', AstrologerState.isChatOnline);
       await prefs.setBool('astro_audio_online', AstrologerState.isAudioOnline);
       await prefs.setBool('astro_video_online', AstrologerState.isVideoOnline);
+      await prefs.setString('app_lang', AstroLocale.currentLang.value);
     } catch (e) {
       debugPrint('[SESSION] Save astrologer error: $e');
     }
@@ -149,15 +150,29 @@ class SessionStorage {
       await prefs.setString('user_name', UserState.userName);
       await prefs.setString('user_phone', UserState.userPhone);
       await prefs.setDouble('user_wallet', UserState.walletBalance);
+      await prefs.setString('app_lang', AstroLocale.currentLang.value);
     } catch (e) {
       debugPrint('[SESSION] Save user error: $e');
     }
+  }
+
+  static Future<void> saveLanguage(String lang) async {
+    AstroLocale.currentLang.value = lang;
+    if (_isFlutterTest) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('app_lang', lang);
+    } catch (_) {}
   }
 
   static Future<void> restoreSession() async {
     if (_isFlutterTest) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      final savedLang = prefs.getString('app_lang');
+      if (savedLang != null && ['ta', 'en', 'hi'].contains(savedLang)) {
+        AstroLocale.currentLang.value = savedLang;
+      }
       final role = prefs.getString('session_role') ?? '';
       if (role == 'astrologer' && (prefs.getBool('astro_is_logged_in') ?? false)) {
         AstrologerState.isLoggedIn = true;
@@ -2974,7 +2989,7 @@ void openSouthIndianRasiKattamModal(BuildContext context, {String initialName = 
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AstroTheme.emeraldNight,
+    backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -3001,30 +3016,39 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
   final TextEditingController _latCtrl = TextEditingController(text: '13.0827');
   final TextEditingController _lngCtrl = TextEditingController(text: '80.2707');
   String _ayanamsa = 'Lahiri';
-  bool _useTamil = true;
+  late String _lang;
   bool _loading = true;
   Map<String, dynamic>? _chartData;
 
-  static const List<String> _signsTa = [
-    'மேஷம்', 'ரிஷபம்', 'மிதுனம்', 'கடகம்', 'சிம்மம்', 'கன்னி',
-    'துலாம்', 'விருச்சிகம்', 'தனுசு', 'மகரம்', 'கும்பம்', 'மீனம்',
-  ];
-  static const List<String> _signsEn = [
-    'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
-    'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
-  ];
-  static const Map<String, String> _planetTa = {
-    'Ascendant': 'லக்', 'Sun': 'சூரி', 'Moon': 'சந்', 'Mars': 'செவ்', 'Mercury': 'புத',
-    'Jupiter': 'குரு', 'Venus': 'சுக்', 'Saturn': 'சனி', 'Rahu': 'ராகு', 'Ketu': 'கேது',
+  static const Map<String, List<String>> _signsByLang = {
+    'ta': ['மேஷம்', 'ரிஷபம்', 'மிதுனம்', 'கடகம்', 'சிம்மம்', 'கன்னி', 'துலாம்', 'விருச்சிகம்', 'தனுசு', 'மகரம்', 'கும்பம்', 'மீனம்'],
+    'en': ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
+    'hi': ['मेष', 'वृषभ', 'मिथुन', 'कर्क', 'सिंह', 'कन्या', 'तुला', 'वृश्चिक', 'धनु', 'मकर', 'कुंभ', 'मीन'],
   };
-  static const Map<String, String> _planetEn = {
-    'Ascendant': 'Asc', 'Sun': 'Sun', 'Moon': 'Moon', 'Mars': 'Mars', 'Mercury': 'Mer',
-    'Jupiter': 'Jup', 'Venus': 'Ven', 'Saturn': 'Sat', 'Rahu': 'Rahu', 'Ketu': 'Ketu',
+
+  static const Map<String, Map<String, String>> _planetShortByLang = {
+    'ta': {'Ascendant': 'ல', 'Sun': 'சூ', 'Moon': 'சந்', 'Mars': 'செ', 'Mercury': 'பு', 'Jupiter': 'கு', 'Venus': 'சு', 'Saturn': 'சனி', 'Rahu': 'ரா', 'Ketu': 'கே'},
+    'en': {'Ascendant': 'Asc', 'Sun': 'Su', 'Moon': 'Mo', 'Mars': 'Ma', 'Mercury': 'Me', 'Jupiter': 'Ju', 'Venus': 'Ve', 'Saturn': 'Sa', 'Rahu': 'Ra', 'Ketu': 'Ke'},
+    'hi': {'Ascendant': 'ल', 'Sun': 'सू', 'Moon': 'चं', 'Mars': 'मं', 'Mercury': 'बु', 'Jupiter': 'गु', 'Venus': 'शु', 'Saturn': 'श', 'Rahu': 'रा', 'Ketu': 'के'},
+  };
+
+  static const Map<String, Color> _planetColors = {
+    'Ascendant': Color(0xFFD97706),
+    'Sun': Color(0xFFDC2626),
+    'Moon': Color(0xFFEF4444),
+    'Mars': Color(0xFF047857),
+    'Mercury': Color(0xFF1D4ED8),
+    'Jupiter': Color(0xFF7E22CE),
+    'Venus': Color(0xFF059669),
+    'Saturn': Color(0xFF9A3412),
+    'Rahu': Color(0xFFC2410C),
+    'Ketu': Color(0xFFB45309),
   };
 
   @override
   void initState() {
     super.initState();
+    _lang = AstroLocale.currentLang.value;
     _fetchChart();
   }
 
@@ -3058,53 +3082,65 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
 
   Widget _buildSignCell(int signIdx, List<Map<String, dynamic>> items, int lagnaIdx) {
     final isLagna = signIdx == lagnaIdx;
-    final signLabel = _useTamil ? _signsTa[signIdx] : _signsEn[signIdx];
+    final signNames = _signsByLang[_lang] ?? _signsByLang['en']!;
+    final planetMap = _planetShortByLang[_lang] ?? _planetShortByLang['en']!;
     return Container(
-      constraints: const BoxConstraints(minHeight: 74),
-      padding: const EdgeInsets.all(4),
+      constraints: const BoxConstraints(minHeight: 78),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
       decoration: BoxDecoration(
-        color: isLagna ? AstroTheme.solarYellow.withAlpha(32) : AstroTheme.headerGreen,
+        color: isLagna ? const Color(0xFFFEFCE8) : Colors.white,
         border: Border.all(
-          color: isLagna ? AstroTheme.solarYellow : AstroTheme.solarYellow.withAlpha(110),
-          width: isLagna ? 1.5 : 0.75,
+          color: const Color(0xFFEAB308),
+          width: isLagna ? 1.4 : 0.8,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            signLabel,
+            signNames[signIdx],
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AstroTheme.textMint, fontSize: 9, fontWeight: FontWeight.w600),
+            style: const TextStyle(color: Color(0xFF6B7280), fontSize: 8.5, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Wrap(
-            spacing: 3,
-            runSpacing: 2,
+            spacing: 6,
+            runSpacing: 4,
             children: items.map((p) {
               final pName = (p['name'] ?? '').toString();
               final isRetro = p['isRetrograde'] == true;
+              final isExalted = p['isExalted'] == true;
+              final isDebil = p['isDebilitated'] == true;
+              final isComb = p['isCombust'] == true;
               final isAsc = pName == 'Ascendant';
-              final base = _useTamil ? (_planetTa[pName] ?? pName) : (_planetEn[pName] ?? pName);
-              final suffix = (isRetro && !isAsc && pName != 'Rahu' && pName != 'Ketu')
-                  ? (_useTamil ? ' (வ)' : ' (R)')
-                  : '';
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  color: isAsc
-                      ? AstroTheme.solarYellow
-                      : (isRetro ? Colors.redAccent.withAlpha(45) : const Color(0xFF064E3B)),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  '$base$suffix',
-                  style: TextStyle(
-                    color: isAsc ? Colors.black : (isRetro ? Colors.pinkAccent.shade100 : Colors.white),
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
+              final base = planetMap[pName] ?? pName;
+              final degNum = safeDouble(p['degreeInSign'], 0.0).floor().toString().padLeft(2, '0');
+              final supMarks = StringBuffer(degNum);
+              if (isRetro && !isAsc && pName != 'Rahu' && pName != 'Ketu') supMarks.write('*');
+              if (isExalted) supMarks.write('↑');
+              if (isDebil) supMarks.write('↓');
+              if (isComb) supMarks.write('^');
+
+              final pColor = _planetColors[pName] ?? const Color(0xFF111827);
+              return RichText(
+                text: TextSpan(
+                  children: [
+                    TextSpan(
+                      text: base,
+                      style: TextStyle(color: pColor, fontSize: 13.5, fontWeight: FontWeight.w800),
+                    ),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.top,
+                      child: Transform.translate(
+                        offset: const Offset(1, -4),
+                        child: Text(
+                          supMarks.toString(),
+                          style: TextStyle(color: pColor, fontSize: 8.5, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               );
             }).toList(),
@@ -3126,59 +3162,80 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
       }
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AstroTheme.emeraldNight,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AstroTheme.solarYellow, width: 2),
-      ),
-      child: Column(
-        children: [
-          Row(children: [11, 0, 1, 2].map((s) => Expanded(child: _buildSignCell(s, grouped[s]!, lagnaIdx))).toList()),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(child: _buildSignCell(10, grouped[10]!, lagnaIdx)),
-                      Expanded(child: _buildSignCell(9, grouped[9]!, lagnaIdx)),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AstroTheme.forestSurface,
-                      border: Border.all(color: AstroTheme.solarYellow.withAlpha(110), width: 0.75),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(title, textAlign: TextAlign.center, style: const TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 13)),
-                        const SizedBox(height: 4),
-                        Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AstroTheme.textMint, fontSize: 10)),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(child: _buildSignCell(3, grouped[3]!, lagnaIdx)),
-                      Expanded(child: _buildSignCell(4, grouped[4]!, lagnaIdx)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    final legend = _lang == 'ta'
+        ? '* வக்ரம்   ^ அஸ்தமனம்   ↑ உச்சம்   ↓ நீசம்'
+        : (_lang == 'hi' ? '* वक्री   ^ अस्त   ↑ उच्च   ↓ नीच' : '* Retrograde   ^ Combust   ↑ Exalted   ↓ Debilitated');
+
+    return Column(
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFEAB308), width: 1.8),
           ),
-          Row(children: [8, 7, 6, 5].map((s) => Expanded(child: _buildSignCell(s, grouped[s]!, lagnaIdx))).toList()),
-        ],
-      ),
+          child: Column(
+            children: [
+              Row(children: [11, 0, 1, 2].map((s) => Expanded(child: _buildSignCell(s, grouped[s]!, lagnaIdx))).toList()),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Expanded(child: _buildSignCell(10, grouped[10]!, lagnaIdx)),
+                          Expanded(child: _buildSignCell(9, grouped[9]!, lagnaIdx)),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: const Color(0xFFEAB308), width: 0.8),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w800, fontSize: 13.5)),
+                            const SizedBox(height: 4),
+                            Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 10)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Expanded(child: _buildSignCell(3, grouped[3]!, lagnaIdx)),
+                          Expanded(child: _buildSignCell(4, grouped[4]!, lagnaIdx)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(children: [8, 7, 6, 5].map((s) => Expanded(child: _buildSignCell(s, grouped[s]!, lagnaIdx))).toList()),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFD8BE),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            legend,
+            style: const TextStyle(color: Color(0xFF1F2937), fontSize: 11, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 
@@ -3191,223 +3248,247 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
     final dasha = (_chartData?['dasha'] as Map?) ?? {};
     final mahadashas = (dasha['mahadashas'] as List?) ?? [];
 
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: const BoxDecoration(
-            color: AstroTheme.headerGreen,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.grid_view_rounded, color: AstroTheme.solarYellow, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ராசிக்கட்டம் • ${widget.initialName}', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
-                    const Text('South Indian Rasi, Navamsa (D9), Panchanga & Dasha', style: TextStyle(color: AstroTheme.textMint, fontSize: 10)),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => setState(() => _useTamil = !_useTamil),
-                child: Text(_useTamil ? 'தமிழ்' : 'ENG', style: const TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 11)),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.white70),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final headerTitle = _lang == 'ta'
+        ? 'ராசிக்கட்டம் • ${widget.initialName}'
+        : (_lang == 'hi' ? 'राशि चक्र • ${widget.initialName}' : 'Rasi Chart • ${widget.initialName}');
+    final rasiCenterTitle = _lang == 'ta' ? 'ராசி கட்டம்\nRasi (D1)' : (_lang == 'hi' ? 'लग्न / राशि (D1)' : 'Rasi Chart (D1)');
+    final d9CenterTitle = _lang == 'ta' ? 'நவாம்சம்\nNavamsa (D9)' : (_lang == 'hi' ? 'नवांश (D9)' : 'Navamsa (D9)');
+    final calcBtnLabel = _lang == 'ta' ? 'கணிப்பு' : (_lang == 'hi' ? 'गणना' : 'Calculate');
+
+    return Container(
+      color: Colors.white,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: const BoxDecoration(
+              color: Color(0xFF0B4A41),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Row(
               children: [
-                // Quick Birth Details Input Bar
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AstroTheme.forestSurface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AstroTheme.borderGreen),
-                  ),
+                const Icon(Icons.grid_view_rounded, color: Color(0xFFFACC15), size: 22),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(child: TextField(controller: _dateCtrl, style: const TextStyle(color: Colors.white, fontSize: 12), decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)', labelStyle: TextStyle(color: AstroTheme.textMint, fontSize: 10), isDense: true))),
-                          const SizedBox(width: 8),
-                          Expanded(child: TextField(controller: _timeCtrl, style: const TextStyle(color: Colors.white, fontSize: 12), decoration: const InputDecoration(labelText: 'Time (HH:mm)', labelStyle: TextStyle(color: AstroTheme.textMint, fontSize: 10), isDense: true))),
-                          const SizedBox(width: 8),
-                          DropdownButton<String>(
-                            value: _ayanamsa,
-                            dropdownColor: AstroTheme.forestSurface,
-                            style: const TextStyle(color: AstroTheme.solarYellow, fontSize: 12, fontWeight: FontWeight.bold),
-                            items: const [
-                              DropdownMenuItem(value: 'Lahiri', child: Text('Lahiri')),
-                              DropdownMenuItem(value: 'KP', child: Text('KP')),
-                            ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => _ayanamsa = v);
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(child: TextField(controller: _latCtrl, style: const TextStyle(color: Colors.white, fontSize: 12), decoration: const InputDecoration(labelText: 'Lat', labelStyle: TextStyle(color: AstroTheme.textMint, fontSize: 10), isDense: true))),
-                          const SizedBox(width: 8),
-                          Expanded(child: TextField(controller: _lngCtrl, style: const TextStyle(color: Colors.white, fontSize: 12), decoration: const InputDecoration(labelText: 'Lng', labelStyle: TextStyle(color: AstroTheme.textMint, fontSize: 10), isDense: true))),
-                          const SizedBox(width: 8),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: AstroTheme.solarYellow, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
-                            onPressed: _fetchChart,
-                            icon: const Icon(Icons.refresh, size: 15),
-                            label: const Text('கணிப்பு', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                          ),
-                        ],
-                      ),
+                      Text(headerTitle, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                      const Text('South Indian Rasi, Navamsa (D9), Panchanga & Dasha', style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 10)),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                if (_loading)
-                  const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AstroTheme.solarYellow)))
-                else if (_chartData == null)
-                  const Center(child: Text('Unable to load Rasi Kattam. Tap retry.', style: TextStyle(color: Colors.redAccent)))
-                else ...[
-                  _buildSouthIndianGrid(
-                    _useTamil ? 'ராசி கட்டம்\nRasi (D1)' : 'Rasi Chart (D1)',
-                    '${meta['date'] ?? ''} ${meta['time'] ?? ''}\n${meta['ayanamsaType'] ?? 'Lahiri'} (${meta['ayanamsaDeg'] ?? ''}°)',
-                    planets,
-                  ),
-                  const SizedBox(height: 14),
-                  _buildSouthIndianGrid(
-                    _useTamil ? 'நவாம்சம்\nNavamsa (D9)' : 'Navamsa (D9)',
-                    'D9 Divisional\n${meta['ayanamsaType'] ?? 'Lahiri'}',
-                    d9Planets,
-                  ),
-                  const SizedBox(height: 14),
-                  // Panchanga & Current Dasha Card
+                DropdownButton<String>(
+                  value: _lang,
+                  dropdownColor: const Color(0xFF0B4A41),
+                  underline: const SizedBox.shrink(),
+                  style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.bold, fontSize: 11),
+                  items: const [
+                    DropdownMenuItem(value: 'ta', child: Text('தமிழ்')),
+                    DropdownMenuItem(value: 'en', child: Text('ENG')),
+                    DropdownMenuItem(value: 'hi', child: Text('हिन्दी')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _lang = v);
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white70),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Quick Birth Details Input Bar
                   Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AstroTheme.forestSurface,
+                      color: const Color(0xFFF9FAFB),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AstroTheme.borderGreen),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('பஞ்சாங்கம் & தசா விவரம் • Panchanga & Dasha', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 13)),
-                        const SizedBox(height: 6),
-                        Text('Tithi: ${panchanga['tithi'] ?? '-'} • Yoga: ${panchanga['yoga'] ?? '-'} • Karana: ${panchanga['karana'] ?? '-'}', style: const TextStyle(color: Colors.white, fontSize: 11)),
-                        const SizedBox(height: 4),
-                        Text('Nakshatra: ${_useTamil ? (panchanga['nakshatraTa'] ?? panchanga['nakshatra'] ?? '-') : (panchanga['nakshatra'] ?? '-')} (Pada ${panchanga['nakshatraPada'] ?? 1})', style: const TextStyle(color: AstroTheme.textMint, fontSize: 11)),
-                        const SizedBox(height: 4),
-                        Text('Current Mahadasha: ${dasha['currentMahadasha'] ?? '-'} • Birth Balance: ${dasha['birthBalanceYears'] ?? '-'} yrs', style: const TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  // Full Planetary Degrees + KP Lords Table
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AstroTheme.forestSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AstroTheme.borderGreen),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('கிரக நிலைகள் • All Planetary Details (KP & Degrees)', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 13)),
-                        const SizedBox(height: 8),
-                        ...planets.map((raw) {
-                          final p = raw as Map;
-                          final isRetro = p['isRetrograde'] == true;
-                          final isComb = p['isCombust'] == true;
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 72,
-                                  child: Text(
-                                    '${p['name']}${isRetro ? (_useTamil ? ' (வ)' : ' (R)') : ''}',
-                                    style: TextStyle(color: isRetro ? Colors.pinkAccent.shade100 : Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    '${_useTamil ? (p['signNameTa'] ?? p['signName']) : p['signName']} ${p['degreeFormatted']} • H${p['house']}',
-                                    style: const TextStyle(color: AstroTheme.textMint, fontSize: 11),
-                                  ),
-                                ),
-                                Text(
-                                  '${p['starLord']}/${p['subLord']}${isComb ? ' 🔥' : ''}',
-                                  style: const TextStyle(color: AstroTheme.solarYellow, fontSize: 10, fontWeight: FontWeight.w600),
-                                ),
+                        Row(
+                          children: [
+                            Expanded(child: TextField(controller: _dateCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            const SizedBox(width: 8),
+                            Expanded(child: TextField(controller: _timeCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Time (HH:mm)', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            const SizedBox(width: 8),
+                            DropdownButton<String>(
+                              value: _ayanamsa,
+                              dropdownColor: Colors.white,
+                              style: const TextStyle(color: Color(0xFF0B4A41), fontSize: 12, fontWeight: FontWeight.bold),
+                              items: const [
+                                DropdownMenuItem(value: 'Lahiri', child: Text('Lahiri')),
+                                DropdownMenuItem(value: 'KP', child: Text('KP')),
                               ],
+                              onChanged: (v) {
+                                if (v != null) setState(() => _ayanamsa = v);
+                              },
                             ),
-                          );
-                        }),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(child: TextField(controller: _latCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Lat', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            const SizedBox(width: 8),
+                            Expanded(child: TextField(controller: _lngCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Lng', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            const SizedBox(width: 8),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF97316), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                              onPressed: _fetchChart,
+                              icon: const Icon(Icons.refresh, size: 15),
+                              label: Text(calcBtnLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                  if (mahadashas.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  if (_loading)
+                    const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: Color(0xFF0B4A41))))
+                  else if (_chartData == null)
+                    const Center(child: Text('Unable to load Rasi Kattam. Tap retry.', style: TextStyle(color: Colors.redAccent)))
+                  else ...[
+                    _buildSouthIndianGrid(
+                      rasiCenterTitle,
+                      '${meta['date'] ?? ''} ${meta['time'] ?? ''}\n${meta['ayanamsaType'] ?? 'Lahiri'} (${meta['ayanamsaDeg'] ?? ''}°)',
+                      planets,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildSouthIndianGrid(
+                      d9CenterTitle,
+                      'D9 Divisional\n${meta['ayanamsaType'] ?? 'Lahiri'}',
+                      d9Planets,
+                    ),
                     const SizedBox(height: 14),
+                    // Panchanga & Current Dasha Card
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AstroTheme.forestSurface,
+                        color: const Color(0xFFF9FAFB),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AstroTheme.borderGreen),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('விம்ஷோத்தரி தசா • Vimshottari Mahadasha', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text(_lang == 'ta' ? 'பஞ்சாங்கம் & தசா விவரம்' : (_lang == 'hi' ? 'पंचांग एवं दशा' : 'Panchanga & Dasha'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
                           const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: mahadashas.map((dRaw) {
-                              final d = dRaw as Map;
-                              return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AstroTheme.headerGreen,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AstroTheme.borderGreen),
-                                ),
-                                child: Text(
-                                  '${d['lord']} (${d['startYear']}–${d['endYear']})',
-                                  style: const TextStyle(color: Colors.white, fontSize: 10),
-                                ),
-                              );
-                            }).toList(),
-                          ),
+                          Text('Tithi: ${panchanga['tithi'] ?? '-'} • Yoga: ${panchanga['yoga'] ?? '-'} • Karana: ${panchanga['karana'] ?? '-'}', style: const TextStyle(color: Color(0xFF1F2937), fontSize: 11)),
+                          const SizedBox(height: 4),
+                          Text('Nakshatra: ${_lang == 'ta' ? (panchanga['nakshatraTa'] ?? panchanga['nakshatra'] ?? '-') : (panchanga['nakshatra'] ?? '-')} (Pada ${panchanga['nakshatraPada'] ?? 1})', style: const TextStyle(color: Color(0xFF374151), fontSize: 11)),
+                          const SizedBox(height: 4),
+                          Text('Current Mahadasha: ${dasha['currentMahadasha'] ?? '-'} • Birth Balance: ${dasha['birthBalanceYears'] ?? '-'} yrs', style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 11)),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    // Full Planetary Degrees + KP Lords Table
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF9FAFB),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_lang == 'ta' ? 'கிரக நிலைகள் & டிகிரி விவரம்' : (_lang == 'hi' ? 'ग्रह स्थिति एवं डिग्री' : 'Planetary Degrees & KP Sub-Lords'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
+                          const SizedBox(height: 8),
+                          ...planets.map((raw) {
+                            final p = raw as Map;
+                            final pName = (p['name'] ?? '').toString();
+                            final isRetro = p['isRetrograde'] == true;
+                            final isComb = p['isCombust'] == true;
+                            final signText = _lang == 'ta'
+                                ? (p['signNameTa'] ?? p['signName'])
+                                : (_lang == 'hi' ? (p['signNameHi'] ?? p['signName']) : p['signName']);
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 78,
+                                    child: Text(
+                                      '$pName${isRetro ? ' *' : ''}',
+                                      style: TextStyle(color: _planetColors[pName] ?? const Color(0xFF111827), fontWeight: FontWeight.bold, fontSize: 11),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      '$signText ${p['degreeFormatted']} • H${p['house']}',
+                                      style: const TextStyle(color: Color(0xFF374151), fontSize: 11),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${p['starLord']}/${p['subLord']}${isComb ? ' ^' : ''}',
+                                    style: const TextStyle(color: Color(0xFFB45309), fontSize: 10, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                    if (mahadashas.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF9FAFB),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_lang == 'ta' ? 'விம்ஷோத்தரி தசா' : (_lang == 'hi' ? 'विंशोत्तरी दशा' : 'Vimshottari Mahadasha'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: mahadashas.map((dRaw) {
+                                final d = dRaw as Map;
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: const Color(0xFFD1D5DB)),
+                                  ),
+                                  child: Text(
+                                    '${d['lord']} (${d['startYear']}–${d['endYear']})',
+                                    style: const TextStyle(color: Color(0xFF1F2937), fontSize: 10, fontWeight: FontWeight.w600),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -4981,57 +5062,91 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
   }
 
   Widget _buildSouthIndianChart(Map<String, dynamic> kData) {
-    final boxes = (kData['rasi_boxes'] as List?) ?? [];
     final summary = (kData['summary'] as Map?) ?? {};
+    final rawPlanets = (kData['planets'] as List?) ?? [];
+    final lang = AstroLocale.currentLang.value;
     final rasiShorts = ['Mes', 'Ris', 'Mit', 'Kad', 'Sim', 'Kan', 'Thu', 'Vri', 'Dha', 'Mak', 'Kum', 'Mee'];
+    final pMap = _SouthIndianRasiKattamSheetState._planetShortByLang[lang] ?? _SouthIndianRasiKattamSheetState._planetShortByLang['en']!;
+
+    final Map<int, List<Map<String, dynamic>>> grouped = {for (int i = 0; i < 12; i++) i: []};
+    for (final rp in rawPlanets) {
+      if (rp is Map) {
+        final idx = safeInt(rp['rasi_index'], 0).clamp(0, 11);
+        grouped[idx]!.add(Map<String, dynamic>.from(rp));
+      }
+    }
+
     Widget cell(int idx) {
-      final list = idx < boxes.length && boxes[idx] is List ? (boxes[idx] as List).join(' ') : '';
+      final items = grouped[idx] ?? [];
       return Container(
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: AstroTheme.emeraldNight,
-          border: Border.all(color: AstroTheme.solarYellow.withAlpha(70)),
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFEAB308), width: 0.9),
         ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(rasiShorts[idx], style: const TextStyle(color: AstroTheme.textMint, fontSize: 9)),
-            Text(
-              list.isEmpty ? '—' : list,
-              style: const TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 10),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            Text(rasiShorts[idx], style: const TextStyle(color: Color(0xFF6B7280), fontSize: 8)),
+            const SizedBox(height: 2),
+            Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              children: items.map((p) {
+                final key = (p['key'] ?? '').toString();
+                final labelKey = key == 'Lagna' ? 'Ascendant' : key;
+                final base = pMap[labelKey] ?? (p['short'] ?? '').toString();
+                final deg = safeDouble(p['degree'], 0.0).floor().toString().padLeft(2, '0');
+                final color = _SouthIndianRasiKattamSheetState._planetColors[labelKey] ?? const Color(0xFF111827);
+                return RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(text: base, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800)),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.top,
+                        child: Transform.translate(
+                          offset: const Offset(1, -3),
+                          child: Text(deg, style: TextStyle(color: color, fontSize: 7.5, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
             ),
           ],
         ),
       );
     }
 
-    return SizedBox(
-      height: 210,
+    return Container(
+      height: 230,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFEAB308), width: 1.8),
+      ),
       child: GridView.count(
         crossAxisCount: 4,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 1.45,
+        childAspectRatio: 1.35,
         children: [
           cell(11), cell(0), cell(1), cell(2),
           cell(10),
           Container(
             alignment: Alignment.center,
-            color: AstroTheme.forestSurface,
-            child: Text('${summary['rasi'] ?? ''}', style: const TextStyle(color: AstroTheme.solarYellow, fontSize: 10, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+            color: Colors.white,
+            child: Text('${summary['rasi'] ?? ''}', style: const TextStyle(color: Color(0xFFB45309), fontSize: 10, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
           ),
           Container(
             alignment: Alignment.center,
-            color: AstroTheme.forestSurface,
-            child: Text('${summary['lagna'] ?? ''}', style: const TextStyle(color: AstroTheme.textMint, fontSize: 10), textAlign: TextAlign.center),
+            color: Colors.white,
+            child: Text('${summary['lagna'] ?? ''}', style: const TextStyle(color: Color(0xFF4B5563), fontSize: 10, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
           ),
           cell(3),
           cell(9),
-          Container(color: AstroTheme.forestSurface),
-          Container(color: AstroTheme.forestSurface),
+          Container(color: Colors.white),
+          Container(color: Colors.white),
           cell(4),
           cell(8), cell(7), cell(6), cell(5),
         ],
@@ -6167,6 +6282,30 @@ class _AuthScreenState extends State<AuthScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Vedic Logo
+                // Language Picker on Login Screen (persists across login & charts)
+                ValueListenableBuilder<String>(
+                  valueListenable: AstroLocale.currentLang,
+                  builder: (ctx, activeLang, _) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        for (final entry in [('ta', 'தமிழ்'), ('en', 'English'), ('hi', 'हिन्दी')])
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: ChoiceChip(
+                              label: Text(entry.$2, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: activeLang == entry.$1 ? AstroTheme.emeraldNight : Colors.white70)),
+                              selected: activeLang == entry.$1,
+                              selectedColor: activeColor,
+                              backgroundColor: AstroTheme.jadeContainer,
+                              onSelected: (_) => SessionStorage.saveLanguage(entry.$1),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
@@ -6208,6 +6347,30 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 20),
 
                 // Role Selector Tabs (Devotee vs Astrologer)
+                // Language Picker on Login Screen (persists across login & charts)
+                ValueListenableBuilder<String>(
+                  valueListenable: AstroLocale.currentLang,
+                  builder: (ctx, activeLang, _) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        for (final entry in [('ta', 'தமிழ்'), ('en', 'English'), ('hi', 'हिन्दी')])
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: ChoiceChip(
+                              label: Text(entry.$2, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: activeLang == entry.$1 ? AstroTheme.emeraldNight : Colors.white70)),
+                              selected: activeLang == entry.$1,
+                              selectedColor: activeColor,
+                              backgroundColor: AstroTheme.jadeContainer,
+                              onSelected: (_) => SessionStorage.saveLanguage(entry.$1),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(

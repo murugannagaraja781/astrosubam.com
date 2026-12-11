@@ -43,6 +43,8 @@ void main() {
       // Tap Send OTP
       final sendOtpBtn = find.text('Send OTP');
       expect(sendOtpBtn, findsOneWidget);
+      await tester.ensureVisible(sendOtpBtn);
+      await tester.pumpAndSettle();
       await tester.tap(sendOtpBtn);
       await tester.pump();
 

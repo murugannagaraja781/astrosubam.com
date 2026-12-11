@@ -508,6 +508,15 @@ class KundaliEngine {
             'Saturn'  => 15.0,
         ];
 
+        $exaltedSigns = [
+            'Sun' => 0, 'Moon' => 1, 'Mars' => 9, 'Mercury' => 5,
+            'Jupiter' => 3, 'Venus' => 11, 'Saturn' => 6, 'Rahu' => 1, 'Ketu' => 7,
+        ];
+        $debilitatedSigns = [
+            'Sun' => 6, 'Moon' => 7, 'Mars' => 3, 'Mercury' => 11,
+            'Jupiter' => 9, 'Venus' => 5, 'Saturn' => 0, 'Rahu' => 7, 'Ketu' => 1,
+        ];
+
         $planets = [];
         $navamsaPlanets = [];
 
@@ -542,6 +551,9 @@ class KundaliEngine {
                 $isCombust = ($sep <= $limit);
             }
 
+            $isExalted = isset($exaltedSigns[$pName]) && $exaltedSigns[$pName] === $signIdx;
+            $isDebilitated = isset($debilitatedSigns[$pName]) && $debilitatedSigns[$pName] === $signIdx;
+
             $planets[] = [
                 'name'            => $pName,
                 'longitude'       => round($lon, 4),
@@ -550,29 +562,39 @@ class KundaliEngine {
                 'signIndex'       => $signIdx,
                 'signName'        => self::RASIS[$signIdx]['en'],
                 'signNameTa'      => self::RASIS[$signIdx]['ta'],
+                'signNameHi'      => self::RASIS[$signIdx]['hi'],
                 'house'           => $house,
                 'nakshatra'       => self::NAKSHATRAS[$nakIdx]['en'],
                 'nakshatraTa'     => self::NAKSHATRAS[$nakIdx]['ta'],
+                'nakshatraHi'     => self::NAKSHATRAS[$nakIdx]['hi'],
                 'nakshatraPada'   => $nakPada,
                 'signLord'        => self::RASIS[$signIdx]['lord'],
                 'starLord'        => self::NAKSHATRAS[$nakIdx]['lord'],
                 'subLord'         => self::computeKpSubLord($lon),
                 'isRetrograde'    => $isRetro,
                 'isCombust'       => $isCombust,
+                'isExalted'       => $isExalted,
+                'isDebilitated'   => $isDebilitated,
             ];
 
             // Navamsa (D9) calculation: each pada is 3°20' (30/9)
             $d9Pada = (int)floor($degInSign / (30.0 / 9.0));
+            $d9DegInSign = fmod($degInSign * 9.0, 30.0);
             $mod4 = $signIdx % 4; // 0=Fire(Aries 0), 1=Earth(Cap 9), 2=Air(Lib 6), 3=Water(Can 3)
             $d9StartSign = ($mod4 === 0) ? 0 : (($mod4 === 1) ? 9 : (($mod4 === 2) ? 6 : 3));
             $d9SignIdx = ($d9StartSign + $d9Pada) % 12;
 
             $navamsaPlanets[] = [
-                'name'         => $pName,
-                'signIndex'    => $d9SignIdx,
-                'signName'     => self::RASIS[$d9SignIdx]['en'],
-                'signNameTa'   => self::RASIS[$d9SignIdx]['ta'],
-                'isRetrograde' => $isRetro,
+                'name'          => $pName,
+                'signIndex'     => $d9SignIdx,
+                'signName'      => self::RASIS[$d9SignIdx]['en'],
+                'signNameTa'    => self::RASIS[$d9SignIdx]['ta'],
+                'signNameHi'    => self::RASIS[$d9SignIdx]['hi'],
+                'degreeInSign'  => round($d9DegInSign, 2),
+                'isRetrograde'  => $isRetro,
+                'isCombust'     => $isCombust,
+                'isExalted'     => isset($exaltedSigns[$pName]) && $exaltedSigns[$pName] === $d9SignIdx,
+                'isDebilitated' => isset($debilitatedSigns[$pName]) && $debilitatedSigns[$pName] === $d9SignIdx,
             ];
         }
 
