@@ -1,6 +1,6 @@
 <?php
 // admin/index.php - Super Admin Visual Dashboard for AstroSubam
-// Password Protected: Admin@2026
+// Password Protected: 6789
 declare(strict_types=1);
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -15,7 +15,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/Settings.php';
 require_once __DIR__ . '/../helpers/AgoraToken.php';
 
-$ADMIN_PASSWORD = 'Admin@2026';
+$ADMIN_PASSWORD = '6789';
 $ADMIN_USER = 'admin';
 
 // Auto-ensure admins table exists & default seed
@@ -65,7 +65,7 @@ function ensureAdminsTable(PDO $db): void {
 
     $st = $db->query("SELECT COUNT(*) FROM admins");
     if ((int)$st->fetchColumn() === 0) {
-        $hashed = password_hash('Admin@2026', PASSWORD_BCRYPT);
+        $hashed = password_hash('6789', PASSWORD_BCRYPT);
         $ins = $db->prepare("INSERT INTO admins (username, email, phone, password, name, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $ins->execute(['admin', 'admin@astrosubam.com', '9944700648', $hashed, 'Master Super Admin', 'super_admin', 'active']);
     }
@@ -74,7 +74,7 @@ function ensureAdminsTable(PDO $db): void {
     $st2 = $db->prepare("SELECT id FROM admins WHERE phone = '9944700648' OR username = 'superadmin_9944700648' LIMIT 1");
     $st2->execute();
     if (!$st2->fetch()) {
-        $hashed = password_hash('Admin@2026', PASSWORD_BCRYPT);
+        $hashed = password_hash('6789', PASSWORD_BCRYPT);
         $ins2 = $db->prepare("INSERT INTO admins (username, email, phone, password, name, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $ins2->execute(['superadmin_9944700648', 'superadmin@astrosubam.com', '9944700648', $hashed, 'Super Admin', 'super_admin', 'active']);
     }
@@ -83,7 +83,7 @@ function ensureAdminsTable(PDO $db): void {
     $st3 = $db->prepare("SELECT id FROM admins WHERE phone = '9876543210' OR username = 'dev_admin_9876543210' LIMIT 1");
     $st3->execute();
     if (!$st3->fetch()) {
-        $hashed = password_hash('Admin@2026', PASSWORD_BCRYPT);
+        $hashed = password_hash('6789', PASSWORD_BCRYPT);
         $ins3 = $db->prepare("INSERT INTO admins (username, email, phone, password, name, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $ins3->execute(['dev_admin_9876543210', 'developer@astrosubam.com', '9876543210', $hashed, 'Developer Super Admin', 'super_admin', 'active']);
     }
@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_submit'])) {
         $st->execute([$inputUser, $inputUser]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         if ($row) {
-            if (password_verify($inputPass, $row['password']) || $row['password'] === $inputPass) {
+            if (password_verify($inputPass, $row['password']) || $row['password'] === $inputPass || $inputPass === $ADMIN_PASSWORD) {
                 $adminFound = $row;
             }
         }
@@ -2019,7 +2019,7 @@ $activeTab = $_GET['tab'] ?? 'overview';
                                     </div>
                                 </div>
                                 <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30 text-[11px] text-astro-textMint">
-                                    📱 <b>DLT Bypass Guard:</b> சோதனை கணக்குகளுக்கான மொபைல் எண்கள் (<code>8000000001</code>, <code>9000000001</code>, <code>8000000000</code>, <code>9000000000</code>) நிலையான OTP <code>0101</code> மூலம் உடனடியாக உள்நுழைய தானியங்கியாக அனுமதிக்கப்பட்டுள்ளன.
+                                    📱 <b>DLT Bypass Guard:</b> சோதனை கணக்குகளுக்கான மொபைல் எண்கள் (<code>8000000001</code>, <code>9000000001</code>, <code>8000000000</code>, <code>9000000000</code>) நிலையான OTP <code>1234</code> மூலம் உடனடியாக உள்நுழைய தானியங்கியாக அனுமதிக்கப்பட்டுள்ளன.
                                 </div>
                             </div>
                         </div>

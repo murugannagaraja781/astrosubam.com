@@ -88,7 +88,7 @@ try {
         $aSt->execute();
         $adminRecord = $aSt->fetch(PDO::FETCH_ASSOC);
         if (!$adminRecord) {
-            $hashed = password_hash('Admin@2026', PASSWORD_BCRYPT);
+            $hashed = password_hash('6789', PASSWORD_BCRYPT);
             $ins = $db->prepare("INSERT INTO admins (username, email, phone, password, name, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
             $ins->execute(['dev_admin_9876543210', 'developer@astrosubam.com', '9876543210', $hashed, 'Developer Super Admin', 'super_admin', 'active']);
             $aSt->execute();
@@ -99,7 +99,7 @@ try {
         $aSt->execute();
         $adminRecord = $aSt->fetch(PDO::FETCH_ASSOC);
         if (!$adminRecord) {
-            $hashed = password_hash('Admin@2026', PASSWORD_BCRYPT);
+            $hashed = password_hash('6789', PASSWORD_BCRYPT);
             $ins = $db->prepare("INSERT INTO admins (username, email, phone, password, name, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
             $ins->execute(['superadmin_9944700648', 'superadmin@astrosubam.com', '9944700648', $hashed, 'Super Admin', 'super_admin', 'active']);
             $aSt->execute();
@@ -140,7 +140,7 @@ if ($adminRecord || $isSuperAdminPhone || $isDevAdmin) {
     if ($uRow) {
         $db->prepare("UPDATE users SET role = 'admin', name = ? WHERE id = ?")->execute([$adminName, $uRow['id']]);
     } else {
-        $pwd = password_hash('Admin@2026', PASSWORD_BCRYPT);
+        $pwd = password_hash('6789', PASSWORD_BCRYPT);
         $db->prepare("INSERT INTO users (name, phone, password_hash, wallet_balance, role) VALUES (?, ?, ?, 10000.00, 'admin')")
            ->execute([$adminName, $cleanPhone, $pwd]);
     }

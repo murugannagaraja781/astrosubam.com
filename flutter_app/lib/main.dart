@@ -6133,9 +6133,9 @@ class _AuthScreenState extends State<AuthScreen> {
       _isLoading = false;
       _otpSent = true;
       _sentOtp = otp;
+      _otpController.clear();
       if (isTestNumber) {
         _statusMsg = 'Demo account detected. Use OTP: 1234';
-        _otpController.text = '1234';
       } else {
         _statusMsg = res['message'] ?? 'Verification code sent via SMS to +91 $phone.';
       }
@@ -8646,9 +8646,9 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
       _isLoading = false;
       _otpSent = true;
       _sentOtp = otp;
+      _otpController.clear();
       if (isTestNumber) {
         _statusMsg = 'Demo account detected. Use OTP: 1234';
-        _otpController.text = '1234';
       } else {
         _statusMsg = res['message'] ?? 'Verification code sent to +91 $phone.';
       }
@@ -8722,7 +8722,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
         children: [
           Icon(Icons.lock_person, color: AstroTheme.solarYellow, size: 24),
           SizedBox(width: 8),
-          Text('பக்தர் உள்நுழைவு (Login)', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+          Text('Sign In to Continue', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
         ],
       ),
       content: SingleChildScrollView(
@@ -8734,7 +8734,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(color: AstroTheme.jadeContainer, borderRadius: BorderRadius.circular(8)),
               child: const Text(
-                '🎁 புதிய பயனர்களுக்கு ₹100 இலவச வரவேற்பு போனஸ்!',
+                'Get ₹100 Welcome Bonus on signup!',
                 style: TextStyle(color: AstroTheme.solarYellow, fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
@@ -8756,7 +8756,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
             ),
             if (!_otpSent) ...[
               const SizedBox(height: 6),
-              const Text('Demo accounts: 8000000001, 9000000001 with OTP 0101', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              const Text('Demo accounts: 8000000001, 9000000001 (OTP: 1234)', style: TextStyle(color: Colors.white38, fontSize: 10)),
               const SizedBox(height: 14),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
@@ -8769,7 +8769,7 @@ class _LoginWithOtpDialogState extends State<LoginWithOtpDialog> {
                 icon: _isLoading
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: AstroTheme.emeraldNight, strokeWidth: 2))
                     : const Icon(Icons.send_rounded, size: 16),
-                label: Text(_isLoading ? 'Sending...' : 'Send OTP (OTP பெறுக)', style: const TextStyle(fontWeight: FontWeight.bold)),
+                label: Text(_isLoading ? 'Sending...' : 'Send OTP', style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
             if (_otpSent) ...[
