@@ -73,6 +73,8 @@ $chart = KundaliEngine::calculateFullChart([
     <div class="meta-pill"><strong>Nakshatra:</strong> <?= htmlspecialchars($chart['panchanga']['nakshatra'] . ' (P' . $chart['panchanga']['nakshatraPada'] . ')') ?></div>
     <div class="meta-pill"><strong>Yoga:</strong> <?= htmlspecialchars($chart['panchanga']['yoga']) ?></div>
     <div class="meta-pill"><strong>Karana:</strong> <?= htmlspecialchars($chart['panchanga']['karana']) ?></div>
+    <div class="meta-pill"><strong>தாரபலம் (Tharabalam):</strong> <?= htmlspecialchars(($lang === 'ta' ? $chart['tharabalam']['nameTa'] : $chart['tharabalam']['nameEn']) . ' (' . $chart['tharabalam']['status'] . ')') ?></div>
+    <div class="meta-pill"><strong>ஹோரை (Horai):</strong> <?= htmlspecialchars(($lang === 'ta' ? $chart['horai']['lordTa'] : $chart['horai']['lordEn']) . ' ' . $chart['horai']['startTime'] . '–' . $chart['horai']['endTime']) ?></div>
     <div class="meta-pill"><strong>Current Dasha:</strong> <?= htmlspecialchars($chart['dasha']['currentMahadasha']) ?></div>
   </div>
 

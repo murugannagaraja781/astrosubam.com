@@ -3245,6 +3245,8 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
     final planets = (_chartData?['planets'] as List?) ?? [];
     final d9Planets = (_chartData?['navamsa']?['planets'] as List?) ?? [];
     final panchanga = (_chartData?['panchanga'] as Map?) ?? {};
+    final tharabalam = (_chartData?['tharabalam'] as Map?) ?? {};
+    final horai = (_chartData?['horai'] as Map?) ?? {};
     final dasha = (_chartData?['dasha'] as Map?) ?? {};
     final mahadashas = (dasha['mahadashas'] as List?) ?? [];
 
@@ -3370,6 +3372,89 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                       'D9 Divisional\n${meta['ayanamsaType'] ?? 'Lahiri'}',
                       d9Planets,
                     ),
+                    const SizedBox(height: 14),
+                    // Tharabalam & Horai Card (தாரபலம் & ஹோரை)
+                    if (tharabalam.isNotEmpty || horai.isNotEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF86EFAC)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _lang == 'ta'
+                                  ? 'தாரபலம் & ஹோரை'
+                                  : (_lang == 'hi' ? 'ताराबल एवं होरा' : 'Tharabalam & Horai'),
+                              style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                            if (tharabalam.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${_lang == 'ta' ? 'தாரபலம்' : (_lang == 'hi' ? 'ताराबल' : 'Tharabalam')}: '
+                                      '${_lang == 'ta' ? (tharabalam['nameTa'] ?? '') : (_lang == 'hi' ? (tharabalam['nameHi'] ?? '') : (tharabalam['nameEn'] ?? ''))}'
+                                      ' (${tharabalam['birthNakshatraTa'] ?? tharabalam['birthNakshatra'] ?? ''} → ${tharabalam['todayNakshatraTa'] ?? tharabalam['todayNakshatra'] ?? ''})',
+                                      style: const TextStyle(color: Color(0xFF1F2937), fontSize: 11, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: (tharabalam['isFavorable'] == true) ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '${tharabalam['status'] ?? ''}',
+                                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (horai.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                '${_lang == 'ta' ? 'தற்போதைய ஹோரை' : (_lang == 'hi' ? 'वर्तमान होरा' : 'Current Horai')}: '
+                                '${_lang == 'ta' ? (horai['lordTa'] ?? '') : (_lang == 'hi' ? (horai['lordHi'] ?? '') : (horai['lordEn'] ?? ''))}'
+                                ' (${horai['startTime'] ?? ''} – ${horai['endTime'] ?? ''}) • ${horai['nature'] ?? ''}',
+                                style: const TextStyle(color: Color(0xFFB45309), fontSize: 11, fontWeight: FontWeight.bold),
+                              ),
+                              if (horai['upcoming'] is List && (horai['upcoming'] as List).isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: (horai['upcoming'] as List).map((uRaw) {
+                                    final u = uRaw as Map;
+                                    final uName = _lang == 'ta'
+                                        ? (u['lordTa'] ?? u['lord'])
+                                        : (_lang == 'hi' ? (u['lordHi'] ?? u['lord']) : (u['lordEn'] ?? u['lord']));
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: const Color(0xFFD1D5DB)),
+                                      ),
+                                      child: Text(
+                                        '$uName (${u['slot'] ?? ''})',
+                                        style: const TextStyle(color: Color(0xFF374151), fontSize: 9.5, fontWeight: FontWeight.w600),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ],
+                          ],
+                        ),
+                      ),
                     const SizedBox(height: 14),
                     // Panchanga & Current Dasha Card
                     Container(

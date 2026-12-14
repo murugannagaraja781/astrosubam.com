@@ -655,6 +655,70 @@ class KundaliEngine {
 
         $utcTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min)) - (int)round($tz * 3600);
 
+        // Tharabalam (Birth Nakshatra vs Current Transit Moon Nakshatra)
+        $nowUtcTs = time();
+        $nowY = (int)gmdate('Y', $nowUtcTs);
+        $nowM = (int)gmdate('m', $nowUtcTs);
+        $nowD = (int)gmdate('d', $nowUtcTs);
+        $nowUtH = (int)gmdate('G', $nowUtcTs) + ((int)gmdate('i', $nowUtcTs) / 60.0);
+        $nowJd = self::toJulianDay($nowY, $nowM, $nowD, $nowUtH);
+        $nowTrop = self::computeTropicalSnapshot($nowJd, $lat, $lng);
+        $nowMoonSid = self::normDeg($nowTrop['Moon'] - $ayanamsaDeg);
+        $todayMoonNakIdx = (int)floor($nowMoonSid / $nakSpan) % 27;
+
+        $taraDist = (($todayMoonNakIdx - $moonNakIdx + 27) % 27) + 1;
+        $taraNum = (($taraDist - 1) % 9) + 1;
+        $taraDefs = [
+            1 => ['ta' => 'ஜென்ம தாரை', 'en' => 'Janma Tara', 'hi' => 'जन्म तारा', 'status' => 'Caution', 'ok' => true],
+            2 => ['ta' => 'சம்பத் தாரை', 'en' => 'Sampat Tara', 'hi' => 'संपत तारा', 'status' => 'Good', 'ok' => true],
+            3 => ['ta' => 'விபத் தாரை', 'en' => 'Vipat Tara', 'hi' => 'विपत तारा', 'status' => 'Avoid', 'ok' => false],
+            4 => ['ta' => 'க்ஷேம தாரை', 'en' => 'Kshema Tara', 'hi' => 'क्षेम तारा', 'status' => 'Good', 'ok' => true],
+            5 => ['ta' => 'பிரத்யக் தாரை', 'en' => 'Pratyak Tara', 'hi' => 'प्रत्यक तारा', 'status' => 'Avoid', 'ok' => false],
+            6 => ['ta' => 'சாதக தாரை', 'en' => 'Sadhaka Tara', 'hi' => 'साधक तारा', 'status' => 'Good', 'ok' => true],
+            7 => ['ta' => 'வத தாரை', 'en' => 'Vadha Tara', 'hi' => 'वध तारा', 'status' => 'Avoid', 'ok' => false],
+            8 => ['ta' => 'மைத்ர தாரை', 'en' => 'Maitra Tara', 'hi' => 'मैत्र तारा', 'status' => 'Good', 'ok' => true],
+            9 => ['ta' => 'பரம மைத்ர தாரை', 'en' => 'Parama Maitra Tara', 'hi' => 'परम मैत्र तारा', 'status' => 'Good', 'ok' => true],
+        ];
+        $taraInfo = $taraDefs[$taraNum];
+
+        // Horai (Chaldean Planetary Hour starting 06:00 AM local timezone)
+        $localNowTs = $nowUtcTs + (int)round($tz * 3600);
+        $localHour = (int)gmdate('G', $localNowTs);
+        $weekday = (int)gmdate('w', $localNowTs); // 0=Sun..6=Sat
+        $chaldean = ['Sun', 'Venus', 'Mercury', 'Moon', 'Saturn', 'Jupiter', 'Mars'];
+        $dayRulerMap = [0 => 'Sun', 1 => 'Moon', 2 => 'Mars', 3 => 'Mercury', 4 => 'Jupiter', 5 => 'Venus', 6 => 'Saturn'];
+        $dayRuler = $dayRulerMap[$weekday] ?? 'Sun';
+        $dayStartIdx = array_search($dayRuler, $chaldean, true) ?: 0;
+        $hoursSinceSunrise = ($localHour - 6 + 24) % 24;
+        $horaiIdx = ($dayStartIdx + $hoursSinceSunrise) % 7;
+        $nextHoraiIdx = ($horaiIdx + 1) % 7;
+
+        $horaiMeta = [
+            'Sun'     => ['ta' => 'சூரிய ஹோரை', 'en' => 'Sun Hora', 'hi' => 'सूर्य होरा', 'nature' => 'Neutral'],
+            'Venus'   => ['ta' => 'சுக்கிர ஹோரை', 'en' => 'Venus Hora', 'hi' => 'शुक्र होरा', 'nature' => 'Good'],
+            'Mercury' => ['ta' => 'புத ஹோரை', 'en' => 'Mercury Hora', 'hi' => 'बुध होरा', 'nature' => 'Good'],
+            'Moon'    => ['ta' => 'சந்திர ஹோரை', 'en' => 'Moon Hora', 'hi' => 'चंद्र होरा', 'nature' => 'Good'],
+            'Saturn'  => ['ta' => 'சனி ஹோரை', 'en' => 'Saturn Hora', 'hi' => 'शनि होरा', 'nature' => 'Caution'],
+            'Jupiter' => ['ta' => 'குரு ஹோரை', 'en' => 'Jupiter Hora', 'hi' => 'गुरु होरा', 'nature' => 'Good'],
+            'Mars'    => ['ta' => 'செவ்வாய் ஹோரை', 'en' => 'Mars Hora', 'hi' => 'मंगल होरा', 'nature' => 'Caution'],
+        ];
+        $curHoraiLord = $chaldean[$horaiIdx];
+        $nxtHoraiLord = $chaldean[$nextHoraiIdx];
+        $upcomingHorais = [];
+        for ($h = 0; $h < 4; $h++) {
+            $hStart = ($localHour + $h) % 24;
+            $hEnd = ($hStart + 1) % 24;
+            $hLord = $chaldean[($horaiIdx + $h) % 7];
+            $upcomingHorais[] = [
+                'lord'   => $hLord,
+                'lordTa' => $horaiMeta[$hLord]['ta'],
+                'lordEn' => $horaiMeta[$hLord]['en'],
+                'lordHi' => $horaiMeta[$hLord]['hi'],
+                'nature' => $horaiMeta[$hLord]['nature'],
+                'slot'   => sprintf('%02d:00–%02d:00', $hStart, $hEnd),
+            ];
+        }
+
         return [
             'meta' => [
                 'date'         => sprintf('%04d-%02d-%02d', $year, $month, $day),
@@ -675,9 +739,34 @@ class KundaliEngine {
                 'tithi'         => $tithiName,
                 'nakshatra'     => self::NAKSHATRAS[$moonNakIdx]['en'],
                 'nakshatraTa'   => self::NAKSHATRAS[$moonNakIdx]['ta'],
+                'nakshatraHi'   => self::NAKSHATRAS[$moonNakIdx]['hi'],
                 'nakshatraPada' => $moonPada,
                 'yoga'          => $yogaNames[$yogaIdx],
                 'karana'        => $karanaName,
+            ],
+            'tharabalam' => [
+                'birthNakshatra'   => self::NAKSHATRAS[$moonNakIdx]['en'],
+                'birthNakshatraTa' => self::NAKSHATRAS[$moonNakIdx]['ta'],
+                'todayNakshatra'   => self::NAKSHATRAS[$todayMoonNakIdx]['en'],
+                'todayNakshatraTa' => self::NAKSHATRAS[$todayMoonNakIdx]['ta'],
+                'taraNumber'       => $taraNum,
+                'nameTa'           => $taraInfo['ta'],
+                'nameEn'           => $taraInfo['en'],
+                'nameHi'           => $taraInfo['hi'],
+                'status'           => $taraInfo['status'],
+                'isFavorable'      => $taraInfo['ok'],
+            ],
+            'horai' => [
+                'currentLord' => $curHoraiLord,
+                'lordTa'      => $horaiMeta[$curHoraiLord]['ta'],
+                'lordEn'      => $horaiMeta[$curHoraiLord]['en'],
+                'lordHi'      => $horaiMeta[$curHoraiLord]['hi'],
+                'nature'      => $horaiMeta[$curHoraiLord]['nature'],
+                'startTime'   => sprintf('%02d:00', $localHour),
+                'endTime'     => sprintf('%02d:00', ($localHour + 1) % 24),
+                'nextLord'    => $nxtHoraiLord,
+                'nextLordTa'  => $horaiMeta[$nxtHoraiLord]['ta'],
+                'upcoming'    => $upcomingHorais,
             ],
             'dasha' => [
                 'currentMahadasha'  => $currentMahadasha,
