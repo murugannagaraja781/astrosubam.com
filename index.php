@@ -85,50 +85,12 @@ try {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Mukta+Malar:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS CDN with custom config -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Self-hosted Precompiled Tailwind CSS (zero CDN failure risk) -->
+    <link rel="stylesheet" href="assets/tailwind.css?v=20261214">
     <!-- Agora RTC Web SDK v4 -->
     <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js"></script>
     <!-- Razorpay Checkout SDK -->
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        astro: {
-                            base: '#031713',        // Deep Mint-Night Black
-                            surface: '#06261F',     // Sacred Forest Surface
-                            card: '#0A342B',        // Frosted Jade Surface
-                            cardHover: '#0E4035',   // Hover Jade Surface
-                            border: 'rgba(52, 211, 153, 0.25)', // Light Green Glass Border
-                            emerald: '#34D399',     // Light Green (Budha / Intellect / Growth)
-                            emeraldLight: '#6EE7B7', // Soft Light Green Accent
-                            emeraldDark: '#047857', // Deep Mint Emerald
-                            gold: '#FACC15',        // Solar Yellow / Guru Brihaspati Gold (#FACC15)
-                            goldAmber: '#F59E0B',   // Deep Amber Turmeric Yellow
-                            goldLight: '#FEF08A',   // Champagne Light Yellow
-                            goldDark: '#B45309',
-                            lightgreen: '#34D399',  // Primary Light Green Accent
-                            lightgreenBright: '#86EFAC', // Soft Vibrant Light Green
-                            textMuted: '#94A3B8',
-                            textMint: '#A7F3D0',
-                        }
-                    },
-                    fontFamily: {
-                        cinzel: ['Cinzel', 'serif'],
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                        tamil: ['"Mukta Malar"', 'sans-serif'],
-                    },
-                    boxShadow: {
-                        'glow-gold': '0 0 25px rgba(250, 204, 21, 0.35)',
-                        'glow-emerald': '0 0 25px rgba(52, 211, 153, 0.35)',
-                        'card-elevate': '0 12px 36px -10px rgba(0, 0, 0, 0.65)',
-                    }
-                }
-            }
-        }
-    </script>
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
