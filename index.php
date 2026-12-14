@@ -132,417 +132,360 @@ try {
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        /* Custom Customizations & Glassmorphism - Yellow & Light Green Theme */
+        /* Clean Luxury Ivory-White & Deep Emerald Theme */
         body {
-            background-color: #031713;
-            color: #ffffff;
+            background-color: #F8FAFC;
+            color: #0F172A;
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-image: 
-                radial-gradient(circle at 15% 20%, rgba(52, 211, 153, 0.12) 0%, transparent 45%),
-                radial-gradient(circle at 85% 15%, rgba(250, 204, 21, 0.14) 0%, transparent 45%),
-                radial-gradient(circle at 50% 75%, rgba(52, 211, 153, 0.08) 0%, transparent 50%);
-            background-attachment: fixed;
         }
 
         .glass-panel {
-            background: rgba(6, 38, 31, 0.78);
+            background: rgba(6, 38, 31, 0.94);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(52, 211, 153, 0.25);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+            color: #ffffff;
+        }
+
+        .web-nav {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .astro-light-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .astro-light-card:hover {
+            border-color: #0B4A41;
+            box-shadow: 0 14px 32px rgba(11, 74, 65, 0.10);
+            transform: translateY(-3px);
         }
 
         .glass-card {
-            background: rgba(10, 52, 43, 0.72);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(52, 211, 153, 0.22);
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .glass-card:hover {
-            border-color: rgba(250, 204, 21, 0.65);
-            box-shadow: 0 14px 40px -8px rgba(250, 204, 21, 0.25), 0 0 24px rgba(52, 211, 153, 0.25);
-            transform: translateY(-4px);
+            border-color: #0B4A41;
+            box-shadow: 0 14px 32px rgba(11, 74, 65, 0.12);
+            transform: translateY(-3px);
         }
 
-        /* Yellow Solar CTA Button */
+        /* Primary Gold CTA */
         .btn-gold, .btn-yellow {
             background: linear-gradient(135deg, #FACC15 0%, #F59E0B 100%);
             color: #031713;
-            font-weight: 800;
+            font-weight: 700;
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 4px 18px rgba(250, 204, 21, 0.4);
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
         }
 
         .btn-gold:hover, .btn-yellow:hover {
-            background: linear-gradient(135deg, #FEF08A 0%, #FACC15 100%);
-            box-shadow: 0 6px 26px rgba(250, 204, 21, 0.6);
-            transform: translateY(-1px) scale(1.02);
+            background: linear-gradient(135deg, #FDE047 0%, #FACC15 100%);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+            transform: translateY(-1px);
         }
 
-        /* Light Green Sacred CTA Button */
+        /* Deep Emerald CTA */
         .btn-emerald, .btn-lightgreen {
-            background: linear-gradient(135deg, rgba(52, 211, 153, 0.2) 0%, rgba(16, 185, 129, 0.3) 100%);
-            color: #6EE7B7;
-            border: 1px solid rgba(52, 211, 153, 0.55);
+            background: #ECFDF5;
+            color: #065F46;
+            border: 1px solid #A7F3D0;
             font-weight: 700;
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 4px 18px rgba(52, 211, 153, 0.2);
         }
 
         .btn-emerald:hover, .btn-lightgreen:hover {
-            background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
-            color: #031713;
-            border-color: #86EFAC;
-            box-shadow: 0 6px 26px rgba(52, 211, 153, 0.5);
-            transform: translateY(-1px) scale(1.02);
+            background: #0B4A41;
+            color: #FFFFFF;
+            border-color: #0B4A41;
+            transform: translateY(-1px);
         }
 
-        /* Pulsing Online Indicator */
         @keyframes pulse-ring {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.8); }
-            70% { transform: scale(1); box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
         }
 
         .pulse-online {
             animation: pulse-ring 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
         }
-
-        /* Subtle sacred aura */
-        .gold-text-glow {
-            text-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
-        }
-
-        .emerald-text-glow {
-            text-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
-        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-astro-gold selection:text-astro-base">
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900">
 
-    <!-- TOP ANNOUNCEMENT BAR (AUSPICIOUS SUBA NERAM TICKER) -->
-    <div class="bg-gradient-to-r from-astro-emeraldDark via-[#08291F] to-astro-surface border-b border-astro-emerald/20 px-4 py-2 text-xs">
+    <!-- COMPACT TOP SUBA NERAM BAR -->
+    <div class="bg-[#0B4A41] text-white px-4 py-2 text-xs">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-astro-gold">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 animate-spin"></i>
-                <span class="font-bold tracking-wide" data-i18n="muhurtham_title">இன்றைய சுப முகூர்த்த நேரம்:</span>
-                <span class="text-white/90" data-i18n="muhurtham_timing">காலை 09:15 AM - 10:15 AM | கௌரி நல்ல நேரம்: 01:30 PM - 02:30 PM</span>
+            <div class="flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                <span class="font-semibold text-amber-300" data-i18n="muhurtham_title">இன்றைய சுப நேரம்:</span>
+                <span class="text-emerald-50/90" data-i18n="muhurtham_timing">09:15 AM – 10:15 AM | கௌரி நல்ல நேரம்: 01:30 PM – 02:30 PM</span>
             </div>
-            <div class="flex items-center gap-4 text-white/80">
-                <span class="hidden md:inline-flex items-center gap-1 text-astro-textMint">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-astro-gold"></i> <span data-i18n="safe_service">100% ரகசியத்தன்மை & பாதுகாப்பான சேவை</span>
+            <div class="flex items-center gap-4">
+                <span class="hidden md:inline-flex items-center gap-1 text-emerald-100/80">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-300"></i> <span data-i18n="safe_service">100% Private & Verified Consultations</span>
                 </span>
-                <a href="#astrologers" class="text-astro-gold hover:underline font-semibold flex items-center gap-1">
-                    <span data-i18n="consult_now">இப்போதே ஆலோசனை பெறுக</span> <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                <a href="AstroSubam.apk" class="text-amber-300 hover:text-amber-200 font-semibold flex items-center gap-1">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Android App
                 </a>
             </div>
         </div>
     </div>
 
-    <!-- MAIN NAVIGATION BAR -->
-    <header class="sticky top-0 z-40 glass-panel border-b border-astro-emerald/20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-            <!-- Brand Logo & Name -->
-            <a href="index.php" class="flex items-center gap-3.5 group">
-                <div class="relative w-12 h-12 rounded-xl overflow-hidden border-2 border-astro-gold shadow-glow-gold/40 group-hover:scale-105 transition duration-300">
+    <!-- CLEAN WHITE STICKY NAVIGATION BAR -->
+    <header class="sticky top-0 z-40 web-nav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="index.php" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl overflow-hidden border border-emerald-800/30 shadow-sm">
                     <img src="assets/logo.jpg" alt="AstroSubam Logo" class="w-full h-full object-cover">
                 </div>
                 <div>
                     <div class="flex items-center gap-1.5">
-                        <span class="font-cinzel text-2xl font-bold tracking-wider text-astro-gold gold-text-glow">ASTROSUBAM</span>
-                        <span class="bg-astro-gold/20 text-astro-gold text-[10px] font-bold px-2 py-0.5 rounded-full border border-astro-gold/40">VEDIC</span>
+                        <span class="font-cinzel text-xl font-extrabold tracking-wider text-[#0B4A41]">ASTROSUBAM</span>
+                        <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-300">VEDIC</span>
                     </div>
-                    <p class="text-xs text-astro-textMint font-tamil tracking-wide" data-i18n="tagline">நல்வழி காட்டும் வேத ஜோதிட வழிகாட்டல்</p>
+                    <p class="text-[11px] text-slate-500 font-tamil leading-none" data-i18n="tagline">நல்வழி காட்டும் வேத ஜோதிட தளம்</p>
                 </div>
             </a>
 
-            <!-- Desktop Nav Links -->
-            <nav class="hidden lg:flex items-center gap-7 text-sm font-medium">
-                <a href="#astrologers" class="text-white/90 hover:text-astro-gold transition flex items-center gap-1.5">
-                    <i data-lucide="users" class="w-4 h-4 text-astro-emerald"></i> <span data-i18n="nav_astrologers">ஜோதிடர்கள் (Astrologers)</span>
+            <nav class="hidden lg:flex items-center gap-7 text-sm font-semibold text-slate-700">
+                <a href="#astrologers" class="hover:text-[#0B4A41] transition flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-4 h-4 text-emerald-700"></i> <span data-i18n="nav_astrologers">ஜோதிடர்கள்</span>
                 </a>
-                <a href="#panchangam" class="text-white/90 hover:text-astro-gold transition flex items-center gap-1.5">
-                    <i data-lucide="sun" class="w-4 h-4 text-astro-gold"></i> <span data-i18n="nav_panchangam">பஞ்சாங்கம் & ராசிபலன்</span>
+                <a href="#panchangam" class="hover:text-[#0B4A41] transition flex items-center gap-1.5">
+                    <i data-lucide="sun" class="w-4 h-4 text-amber-600"></i> <span data-i18n="nav_panchangam">பஞ்சாங்கம் & ஜாதகம்</span>
                 </a>
-                <a href="#services" class="text-white/90 hover:text-astro-gold transition flex items-center gap-1.5">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-astro-emerald"></i> <span data-i18n="nav_services">சேவைகள்</span>
+                <a href="kundli_chart.php" class="hover:text-[#0B4A41] transition flex items-center gap-1.5">
+                    <i data-lucide="grid" class="w-4 h-4 text-emerald-700"></i> <span>ராசிக்கட்டம் (Rasi Kattam)</span>
                 </a>
-                <a href="admin/settings.php" target="_blank" class="text-white/60 hover:text-astro-gold transition text-xs flex items-center gap-1">
-                    <i data-lucide="settings" class="w-3.5 h-3.5"></i> Admin
+                <a href="#services" class="hover:text-[#0B4A41] transition flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i> <span data-i18n="nav_services">சேவைகள்</span>
                 </a>
             </nav>
 
-            <!-- Wallet, Language & User Actions -->
-            <div class="flex items-center gap-3">
-                <!-- Multi-Language Selector (Tamil / English / Hindi) -->
-                <div class="relative flex items-center">
-                    <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-astro-surface border border-astro-gold/40 hover:border-astro-gold transition shadow-sm">
-                        <i data-lucide="globe" class="w-3.5 h-3.5 text-astro-gold"></i>
-                        <select onchange="setLanguage(this.value)" class="lang-selector bg-transparent text-astro-gold font-bold text-xs focus:outline-none cursor-pointer">
-                            <option value="ta" class="bg-astro-surface text-white">🇮🇳 தமிழ்</option>
-                            <option value="en" class="bg-astro-surface text-white">🇬🇧 English</option>
-                            <option value="hi" class="bg-astro-surface text-white">🇮🇳 हिन्दी</option>
-                        </select>
-                    </div>
+            <div class="flex items-center gap-2.5">
+                <div class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200">
+                    <i data-lucide="globe" class="w-3.5 h-3.5 text-[#0B4A41]"></i>
+                    <select onchange="setLanguage(this.value)" class="lang-selector bg-transparent text-slate-800 font-semibold text-xs focus:outline-none cursor-pointer">
+                        <option value="ta">தமிழ்</option>
+                        <option value="en">English</option>
+                        <option value="hi">हिन्दी</option>
+                    </select>
                 </div>
 
-                <!-- Live Wallet Chip -->
-                <button onclick="openWalletModal()" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-astro-surface border border-astro-gold/40 hover:border-astro-gold transition shadow-sm hover:shadow-glow-gold/30">
-                    <i data-lucide="wallet" class="w-4 h-4 text-astro-gold"></i>
+                <button onclick="openWalletModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 transition">
+                    <i data-lucide="wallet" class="w-4 h-4 text-[#0B4A41]"></i>
                     <div class="text-left text-xs">
-                        <span class="text-white/60 text-[10px] block leading-none" data-i18n="nav_wallet">Wallet</span>
-                        <span id="nav-wallet-balance" class="text-astro-gold font-bold text-sm">₹500.00</span>
+                        <span class="text-slate-500 text-[9px] block leading-none" data-i18n="nav_wallet">Wallet</span>
+                        <span id="nav-wallet-balance" class="text-[#0B4A41] font-bold text-xs">₹500.00</span>
                     </div>
-                    <span class="w-5 h-5 rounded-full bg-astro-gold/20 flex items-center justify-center text-astro-gold text-xs font-bold ml-1">+</span>
                 </button>
 
-                <!-- Auth / Login Button -->
-                <button onclick="openAuthModal()" id="btn-user-auth" class="btn-gold px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
-                    <i data-lucide="user" class="w-4 h-4"></i>
+                <button onclick="openAuthModal()" id="btn-user-auth" class="bg-[#0B4A41] hover:bg-[#083831] text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                    <i data-lucide="user" class="w-4 h-4 text-amber-300"></i>
                     <span id="user-display-name" data-i18n="nav_login">உள்நுழைக</span>
                 </button>
 
-                <!-- Mobile Menu Button -->
-                <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-astro-surface border border-astro-emerald/30 text-white">
-                    <i data-lucide="menu" class="w-6 h-6"></i>
+                <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-800">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
             </div>
         </div>
 
         <!-- Mobile Drawer Menu -->
-        <div id="mobile-menu" class="hidden lg:hidden border-t border-astro-emerald/20 bg-astro-surface/95 px-6 py-4 space-y-3">
-            <div class="flex items-center justify-between py-2 border-b border-astro-emerald/20">
-                <span class="text-xs text-astro-textMint flex items-center gap-1.5">
-                    <i data-lucide="globe" class="w-4 h-4 text-astro-gold"></i> மொழி / Language:
+        <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-6 py-4 space-y-3 text-slate-800">
+            <div class="flex items-center justify-between py-2 border-b border-slate-100">
+                <span class="text-xs text-slate-600 flex items-center gap-1.5">
+                    <i data-lucide="globe" class="w-4 h-4 text-[#0B4A41]"></i> Language:
                 </span>
-                <select onchange="setLanguage(this.value)" class="lang-selector bg-astro-base text-astro-gold font-bold text-xs px-3 py-1.5 rounded-lg border border-astro-gold/40 focus:outline-none">
-                    <option value="ta" class="bg-astro-surface text-white">🇮🇳 தமிழ்</option>
-                    <option value="en" class="bg-astro-surface text-white">🇬🇧 English</option>
-                    <option value="hi" class="bg-astro-surface text-white">🇮🇳 हिन्दी</option>
+                <select onchange="setLanguage(this.value)" class="lang-selector bg-slate-100 text-slate-900 font-bold text-xs px-3 py-1.5 rounded-lg border border-slate-200">
+                    <option value="ta">தமிழ்</option>
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
                 </select>
             </div>
-            <a href="#astrologers" onclick="toggleMobileMenu()" class="block py-2 text-white font-medium hover:text-astro-gold" data-i18n="nav_astrologers">🌟 ஜோதிடர்கள் பட்டியல்</a>
-            <a href="#panchangam" onclick="toggleMobileMenu()" class="block py-2 text-white font-medium hover:text-astro-gold" data-i18n="nav_panchangam">📅 இன்றைய பஞ்சாங்கம் & ராசிபலன்</a>
-            <a href="#services" onclick="toggleMobileMenu()" class="block py-2 text-white font-medium hover:text-astro-gold" data-i18n="nav_services">🔮 ஆலோசனைகள் & பரிகாரங்கள்</a>
-            <button onclick="toggleMobileMenu(); openAuthModal();" class="w-full text-left py-2.5 text-astro-gold font-bold flex items-center gap-2 border-y border-astro-emerald/20 my-1">
+            <a href="#astrologers" onclick="toggleMobileMenu()" class="block py-2 font-semibold hover:text-[#0B4A41]" data-i18n="nav_astrologers">ஜோதிடர்கள் பட்டியல்</a>
+            <a href="#panchangam" onclick="toggleMobileMenu()" class="block py-2 font-semibold hover:text-[#0B4A41]" data-i18n="nav_panchangam">இன்றைய பஞ்சாங்கம் & ராசிபலன்</a>
+            <a href="kundli_chart.php" onclick="toggleMobileMenu()" class="block py-2 font-semibold text-amber-700">ராசிக்கட்டம் (Rasi &amp; Navamsa Kattam)</a>
+            <button onclick="toggleMobileMenu(); openAuthModal();" class="w-full text-left py-2 text-[#0B4A41] font-bold flex items-center gap-2 border-y border-slate-100">
                 <i data-lucide="user" class="w-4 h-4"></i>
-                <span id="mobile-user-display-name" data-i18n="nav_login">பக்தர் உள்நுழைவு (Login)</span>
+                <span id="mobile-user-display-name" data-i18n="nav_login">Sign In</span>
             </button>
-            <a href="astrologer/" class="block py-2 text-emerald-400 hover:text-emerald-300 font-semibold text-xs">🧙‍♂️ ஜோதிடர் போர்டல் (Astrologer Portal) &rarr;</a>
-            <a href="admin/settings.php" class="block py-2 text-white/60 hover:text-astro-gold text-xs">⚙️ Super Admin Settings</a>
+            <a href="astrologer/" class="block py-2 text-emerald-700 font-semibold text-xs">Astrologer Portal &rarr;</a>
         </div>
     </header>
 
-    <!-- HERO SECTION: SACRED EMERALD & SOLAR GOLD FUSION -->
-    <section class="relative overflow-hidden pt-10 pb-16 lg:py-20">
-        <!-- Celestial Aura Blobs -->
-        <div class="absolute top-0 left-1/4 w-96 h-96 bg-astro-emerald/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
-        <div class="absolute bottom-10 right-1/4 w-96 h-96 bg-astro-gold/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
-
+    <!-- HERO SECTION: DEEP EMERALD LUXURY BANNER + FLOATING WHITE FEATURED CARD -->
+    <?php
+        $feat = $astrologers[0] ?? [
+            'id' => 1,
+            'name' => 'Guruji S. Sundaramurthy',
+            'specialities' => 'Vedic Astrology • KP System • Marriage Compatibility',
+            'languages' => 'Tamil, English',
+            'experience_years' => 22,
+            'rating' => 4.95,
+            'total_reviews' => 450,
+            'audio_rate_min' => 20,
+            'video_rate_min' => 35,
+            'chat_rate_min' => 12,
+            'call_status' => 'offline',
+            'avatar' => 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=300&q=80',
+        ];
+        $featStatus = strtolower($feat['call_status'] ?? 'offline');
+        $featOnline = ($featStatus === 'available');
+    ?>
+    <section class="relative overflow-hidden bg-gradient-to-br from-[#0B4A41] via-[#073730] to-[#04241F] text-white py-12 lg:py-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                
-                <!-- Left Column: Copy & CTAs -->
-                <div class="lg:col-span-7 space-y-6">
-                    <!-- Trust Pill -->
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-astro-surface border border-astro-gold/40 text-astro-gold text-xs font-semibold">
-                        <span class="w-2 h-2 rounded-full bg-astro-emerald pulse-online"></span>
-                        <span>100% அங்கீகரிக்கப்பட்ட வேத குருமார்கள் ஆன்லைனில் உள்ளனர்</span>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-amber-300 text-xs font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-online"></span>
+                        <span>Verified Vedic Astrologers • Call, Video &amp; Chat</span>
                     </div>
 
-                    <!-- Main Headline -->
-                    <h1 class="font-cinzel text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                        நேரலை <span class="text-transparent bg-clip-text bg-gradient-to-r from-astro-gold via-astro-goldLight to-astro-goldAmber">வேத ஜோதிட</span> ஆலோசனை
+                    <h1 class="font-cinzel text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-white">
+                        நேரலை <span class="text-amber-300">வேத ஜோதிட</span> ஆலோசனை
                     </h1>
 
-                    <p class="text-astro-textMint/90 text-base sm:text-lg max-w-2xl font-tamil leading-relaxed">
-                        திருமணம், தொழில், செல்வம், கல்வி, ஜாதக தோஷங்கள் மற்றும் குடும்ப அமைதிக்கான துல்லியமான தீர்வுகள். 
-                        நேரலை <b>Call, Video & Chat</b> மூலம் அனுபவமிக்க ஜோதிடர்களிடம் உடனடி வழிகாட்டல் பெறுங்கள்.
+                    <p class="text-emerald-50/90 text-sm sm:text-base max-w-2xl font-tamil leading-relaxed">
+                        திருமணம், தொழில், செல்வம் மற்றும் ஜாதக தோஷங்களுக்கு துல்லியமான வழிகாட்டல்.
+                        அனுபவமிக்க ஜோதிடர்களிடம் நேரலை <b>Audio Call, Video Call &amp; Chat</b> மூலம் உடனடியாகப் பேசுங்கள்.
                     </p>
 
-                    <!-- Quick Consultation Rate Badges -->
-                    <div class="flex flex-wrap items-center gap-3 pt-2">
-                        <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-astro-surface border border-astro-emerald/30 text-xs">
-                            <i data-lucide="phone-call" class="w-4 h-4 text-astro-gold"></i>
-                            <div>
-                                <span class="text-white/60 block text-[10px]">ஆடியோ அழைப்பு</span>
-                                <span class="text-astro-gold font-bold">₹15 - ₹20 / நிமிடம்</span>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-astro-surface border border-astro-emerald/30 text-xs">
-                            <i data-lucide="video" class="w-4 h-4 text-astro-emerald"></i>
-                            <div>
-                                <span class="text-white/60 block text-[10px]">வீடியோ தரிசனம்</span>
-                                <span class="text-astro-gold font-bold">₹25 - ₹35 / நிமிடம்</span>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-astro-surface border border-astro-emerald/30 text-xs">
-                            <i data-lucide="message-square" class="w-4 h-4 text-astro-gold"></i>
-                            <div>
-                                <span class="text-white/60 block text-[10px]">நேரலை சாட்</span>
-                                <span class="text-astro-gold font-bold">₹10 - ₹12 / நிமிடம்</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Hero Action Buttons -->
-                    <div class="flex flex-wrap items-center gap-4 pt-4">
-                        <a href="#astrologers" class="btn-gold px-8 py-3.5 rounded-xl font-bold flex items-center gap-2 text-sm sm:text-base">
-                            <i data-lucide="sparkles" class="w-5 h-5"></i> இப்போதே பேசுக (Consult Now)
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <a href="#astrologers" class="btn-gold px-7 py-3 rounded-xl text-sm flex items-center gap-2">
+                            <i data-lucide="phone-call" class="w-4 h-4"></i> இப்போதே பேசுக (Consult Now)
                         </a>
-                        <a href="#panchangam" class="btn-emerald px-6 py-3.5 rounded-xl font-semibold flex items-center gap-2 text-sm sm:text-base">
-                            <i data-lucide="compass" class="w-5 h-5 text-astro-gold"></i> இன்றைய ராசிபலன் பார்க்க
+                        <a href="kundli_chart.php" class="bg-white/10 hover:bg-white/20 border border-white/25 text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 transition">
+                            <i data-lucide="grid" class="w-4 h-4 text-amber-300"></i> இலவச ராசிக்கட்டம்
                         </a>
                     </div>
 
-                    <!-- Metric Counters -->
-                    <div class="grid grid-cols-3 gap-4 pt-6 border-t border-astro-emerald/20">
+                    <div class="grid grid-cols-3 gap-4 pt-5 border-t border-white/15">
                         <div>
-                            <span class="font-cinzel text-2xl sm:text-3xl font-extrabold text-astro-gold">50+</span>
-                            <p class="text-xs text-white/70 font-tamil">அங்கீகரிக்கப்பட்ட குருக்கள்</p>
+                            <span class="font-cinzel text-2xl font-extrabold text-amber-300">50+</span>
+                            <p class="text-xs text-emerald-100/80 font-tamil">அங்கீகரிக்கப்பட்ட ஜோதிடர்கள்</p>
                         </div>
                         <div>
-                            <span class="font-cinzel text-2xl sm:text-3xl font-extrabold text-astro-emeraldLight">1,00,000+</span>
-                            <p class="text-xs text-white/70 font-tamil">மகிழ்ச்சியான பக்தர்கள்</p>
+                            <span class="font-cinzel text-2xl font-extrabold text-emerald-300">1,00,000+</span>
+                            <p class="text-xs text-emerald-100/80 font-tamil">மகிழ்ச்சியான பயனர்கள்</p>
                         </div>
                         <div>
-                            <span class="font-cinzel text-2xl sm:text-3xl font-extrabold text-astro-gold">4.95 ★</span>
-                            <p class="text-xs text-white/70 font-tamil">வாடிக்கையாளர் திருப்தி</p>
+                            <span class="font-cinzel text-2xl font-extrabold text-amber-300">4.95 ★</span>
+                            <p class="text-xs text-emerald-100/80 font-tamil">நம்பகமான மதிப்பீடு</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Right Column: Interactive Featured Astrologer Showcase Card -->
+                <!-- Right Column: Clean White Featured Astrologer Card -->
                 <div class="lg:col-span-5">
-                    <div class="glass-card rounded-3xl p-6 sm:p-8 relative border border-astro-gold/30 shadow-card-elevate">
-                        <!-- Top Tag -->
+                    <div class="bg-white text-slate-900 rounded-3xl p-6 shadow-2xl border border-emerald-900/10">
                         <div class="flex items-center justify-between mb-4">
-                            <span class="bg-astro-gold/20 text-astro-gold text-xs font-bold px-3 py-1 rounded-full border border-astro-gold/40 flex items-center gap-1.5">
-                                <i data-lucide="award" class="w-3.5 h-3.5"></i> சிறப்பு முதன்மை ஜோதிடர்
+                            <span class="bg-amber-50 text-amber-800 text-[11px] font-bold px-3 py-1 rounded-full border border-amber-200 flex items-center gap-1.5">
+                                <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600"></i> Featured Guruji
                             </span>
-                            <div class="flex items-center gap-1 text-xs text-astro-emeraldLight font-semibold">
-                                <span class="w-2.5 h-2.5 rounded-full bg-astro-emerald pulse-online"></span>
-                                ஆன்லைனில் உள்ளார்
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold <?= $featOnline ? 'text-emerald-700' : 'text-slate-500' ?>">
+                                <span class="w-2 h-2 rounded-full <?= $featOnline ? 'bg-emerald-500 pulse-online' : 'bg-slate-400' ?>"></span>
+                                <?= $featOnline ? 'Online' : ucfirst($featStatus) ?>
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-4 mb-4">
+                            <img src="<?= htmlspecialchars($feat['avatar']) ?>" alt="<?= htmlspecialchars($feat['name']) ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#0B4A41]/20 flex-shrink-0">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-base text-slate-900 font-cinzel truncate"><?= htmlspecialchars($feat['name']) ?></h3>
+                                <p class="text-xs text-emerald-800 font-semibold truncate"><?= htmlspecialchars($feat['specialities']) ?></p>
+                                <p class="text-xs text-slate-500 mt-0.5"><?= (int)$feat['experience_years'] ?> yrs exp • <?= htmlspecialchars($feat['languages']) ?></p>
+                                <div class="text-xs font-bold text-amber-600 mt-1">★ <?= number_format((float)$feat['rating'], 2) ?> <span class="text-slate-400 font-normal">(<?= (int)$feat['total_reviews'] ?>+ consultations)</span></div>
                             </div>
                         </div>
 
-                        <!-- Guruji Profile -->
-                        <div class="flex items-center gap-4 mb-5">
-                            <div class="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-astro-gold shadow-glow-gold/40 flex-shrink-0">
-                                <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=300&q=80" alt="Guruji" class="w-full h-full object-cover">
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-lg text-white font-cinzel">Guruji S. Sundaramurthy</h3>
-                                <p class="text-xs text-astro-gold font-medium">வேத ஜோதிடம் & KP சிஸ்டம் நிபுணர்</p>
-                                <p class="text-xs text-white/60">22 ஆண்டுகள் அனுபவம் • தமிழ், English</p>
-                                <div class="flex items-center gap-1 text-astro-gold text-xs font-bold mt-1">
-                                    <span>4.95 ★</span>
-                                    <span class="text-white/40">(450+ ஆலோசனைகள்)</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Specialization Badges -->
-                        <div class="flex flex-wrap gap-1.5 mb-5 text-[11px]">
-                            <span class="px-2.5 py-1 rounded-lg bg-astro-surface border border-astro-emerald/30 text-astro-textMint">திருமண பொருத்தம்</span>
-                            <span class="px-2.5 py-1 rounded-lg bg-astro-surface border border-astro-emerald/30 text-astro-textMint">தொழில் யோகம்</span>
-                            <span class="px-2.5 py-1 rounded-lg bg-astro-surface border border-astro-emerald/30 text-astro-textMint">தோஷ நிவர்த்தி</span>
-                            <span class="px-2.5 py-1 rounded-lg bg-astro-surface border border-astro-emerald/30 text-astro-textMint">KP முறை</span>
-                        </div>
-
-                        <!-- Instant Action CTAs -->
-                        <div class="grid grid-cols-3 gap-2 pt-2">
-                            <button onclick="startConsultation(1, 'Chat', 12)" class="btn-emerald py-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1">
-                                <i data-lucide="message-square" class="w-4 h-4 text-astro-gold"></i>
-                                <span>Chat ₹12/m</span>
+                        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100">
+                            <button onclick="startConsultation(<?= (int)$feat['id'] ?>, 'Chat', <?= (int)$feat['chat_rate_min'] ?>)" class="btn-emerald py-2.5 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5">
+                                <i data-lucide="message-square" class="w-4 h-4"></i>
+                                <span>Chat ₹<?= (int)$feat['chat_rate_min'] ?>/m</span>
                             </button>
-                            <button onclick="startConsultation(1, 'Audio', 20)" class="btn-gold py-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1">
+                            <button onclick="startConsultation(<?= (int)$feat['id'] ?>, 'Audio', <?= (int)$feat['audio_rate_min'] ?>)" class="btn-gold py-2.5 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5">
                                 <i data-lucide="phone-call" class="w-4 h-4"></i>
-                                <span>Call ₹20/m</span>
+                                <span>Call ₹<?= (int)$feat['audio_rate_min'] ?>/m</span>
                             </button>
-                            <button onclick="startConsultation(1, 'Video', 35)" class="btn-emerald py-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1">
-                                <i data-lucide="video" class="w-4 h-4 text-astro-gold"></i>
-                                <span>Video ₹35/m</span>
+                            <button onclick="startConsultation(<?= (int)$feat['id'] ?>, 'Video', <?= (int)$feat['video_rate_min'] ?>)" class="btn-emerald py-2.5 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5">
+                                <i data-lucide="video" class="w-4 h-4"></i>
+                                <span>Video ₹<?= (int)$feat['video_rate_min'] ?>/m</span>
                             </button>
                         </div>
                     </div>
                 </div>
-
             </div>
         </div>
     </section>
 
     <!-- QUICK CATEGORIES BAR -->
-    <section class="border-y border-astro-emerald/20 bg-astro-surface/60 py-6">
+    <section class="bg-white border-b border-slate-200 py-6">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <a href="#astrologers" class="glass-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2 group">
-                    <div class="w-11 h-11 rounded-xl bg-astro-emerald/20 flex items-center justify-center text-astro-emerald group-hover:bg-astro-gold group-hover:text-astro-base transition duration-300">
-                        <i data-lucide="phone" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-xs font-semibold text-white/90">நேரலை அழைப்பு</span>
+                <a href="#astrologers" class="astro-light-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#0B4A41] flex items-center justify-center"><i data-lucide="phone" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold text-slate-800">நேரலை அழைப்பு</span>
                 </a>
-                <a href="#astrologers" class="glass-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2 group">
-                    <div class="w-11 h-11 rounded-xl bg-astro-gold/20 flex items-center justify-center text-astro-gold group-hover:bg-astro-gold group-hover:text-astro-base transition duration-300">
-                        <i data-lucide="video" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-xs font-semibold text-white/90">வீடியோ தரிசனம்</span>
+                <a href="#astrologers" class="astro-light-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="video" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold text-slate-800">வீடியோ தரிசனம்</span>
                 </a>
-                <a href="#astrologers" class="glass-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2 group">
-                    <div class="w-11 h-11 rounded-xl bg-astro-emerald/20 flex items-center justify-center text-astro-emerald group-hover:bg-astro-gold group-hover:text-astro-base transition duration-300">
-                        <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-xs font-semibold text-white/90">சாட் ஆலோசனை</span>
+                <a href="#astrologers" class="astro-light-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#0B4A41] flex items-center justify-center"><i data-lucide="message-circle" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold text-slate-800">சாட் ஆலோசனை</span>
                 </a>
-                <a href="#panchangam" class="glass-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2 group">
-                    <div class="w-11 h-11 rounded-xl bg-astro-gold/20 flex items-center justify-center text-astro-gold group-hover:bg-astro-gold group-hover:text-astro-base transition duration-300">
-                        <i data-lucide="calendar" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-xs font-semibold text-white/90">இன்றைய பஞ்சாங்கம்</span>
+                <a href="#panchangam" class="astro-light-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="calendar" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold text-slate-800">இன்றைய பஞ்சாங்கம்</span>
                 </a>
-                <a href="#panchangam" class="glass-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2 group">
-                    <div class="w-11 h-11 rounded-xl bg-astro-emerald/20 flex items-center justify-center text-astro-emerald group-hover:bg-astro-gold group-hover:text-astro-base transition duration-300">
-                        <i data-lucide="heart" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-xs font-semibold text-white/90">திருமண பொருத்தம்</span>
+                <a href="#panchangam" class="astro-light-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#0B4A41] flex items-center justify-center"><i data-lucide="heart" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold text-slate-800">திருமண பொருத்தம்</span>
                 </a>
-                <a href="#panchangam" class="glass-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2 group">
-                    <div class="w-11 h-11 rounded-xl bg-astro-gold/20 flex items-center justify-center text-astro-gold group-hover:bg-astro-gold group-hover:text-astro-base transition duration-300">
-                        <i data-lucide="sparkles" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-xs font-semibold text-white/90">ஜாதக கணிப்பு</span>
+                <a href="kundli_chart.php" class="astro-light-card p-3.5 rounded-2xl flex flex-col items-center text-center gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="grid" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold text-slate-800">ராசிக்கட்டம் (D1/D9)</span>
                 </a>
             </div>
         </div>
     </section>
 
     <!-- LIVE ASTROLOGERS MARKETPLACE SECTION -->
-    <section id="astrologers" class="py-16">
+    <section id="astrologers" class="py-14">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <!-- Section Header -->
-            <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
                 <div>
-                    <div class="inline-flex items-center gap-2 text-astro-gold text-xs font-bold tracking-widest uppercase mb-2">
-                        <i data-lucide="stars" class="w-4 h-4"></i> <span data-i18n="astrologers_badge">VERIFIED VEDIC ASTROLOGERS</span>
+                    <div class="inline-flex items-center gap-1.5 text-emerald-800 text-xs font-bold tracking-widest uppercase mb-1">
+                        <i data-lucide="stars" class="w-4 h-4 text-amber-600"></i> <span data-i18n="astrologers_badge">VERIFIED VEDIC ASTROLOGERS</span>
                     </div>
-                    <h2 class="font-cinzel text-2xl sm:text-4xl font-extrabold text-white">
-                        <span data-i18n="astrologers_title">அனுபவமிக்க</span> <span class="text-transparent bg-clip-text bg-gradient-to-r from-astro-gold to-astro-goldAmber" data-i18n="astrologers_title_highlight">ஜோதிட நிபுணர்கள்</span>
+                    <h2 class="font-cinzel text-2xl sm:text-3xl font-extrabold text-slate-900">
+                        <span data-i18n="astrologers_title">அனுபவமிக்க</span> <span class="text-[#0B4A41]" data-i18n="astrologers_title_highlight">ஜோதிட நிபுணர்கள்</span>
                     </h2>
-                    <p class="text-xs sm:text-sm text-astro-textMint mt-1 font-tamil" data-i18n="astrologers_subtitle">
-                        உங்கள் வாழ்க்கைப் பிரச்னைகளுக்கு உரிய எளிய பரிகாரங்கள் & சரியான வழிகாட்டல்
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1 font-tamil" data-i18n="astrologers_subtitle">
+                        உங்கள் வாழ்க்கைப் பிரச்னைகளுக்கு உரிய எளிய பரிகாரங்கள் &amp; சரியான வழிகாட்டல்
                     </p>
                 </div>
 
-                <!-- Filter Pills -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="filterAstrologers('all')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-astro-gold text-astro-base transition" data-i18n="filter_all">அனைத்தும்</button>
-                    <button onclick="filterAstrologers('vedic')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-astro-surface border border-astro-emerald/30 text-white/80 hover:border-astro-gold transition" data-i18n="filter_vedic">வேத ஜோதிடம்</button>
-                    <button onclick="filterAstrologers('kp')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-astro-surface border border-astro-emerald/30 text-white/80 hover:border-astro-gold transition" data-i18n="filter_kp">KP முறை</button>
-                    <button onclick="filterAstrologers('nadi')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-astro-surface border border-astro-emerald/30 text-white/80 hover:border-astro-gold transition" data-i18n="filter_nadi">நாடி ஜோதிடம்</button>
-                    <button onclick="filterAstrologers('prasanna')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-astro-surface border border-astro-emerald/30 text-white/80 hover:border-astro-gold transition" data-i18n="filter_prasanna">பிரசன்னம்</button>
+                    <button onclick="filterAstrologers('all')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-[#0B4A41] text-white transition" data-i18n="filter_all">அனைத்தும்</button>
+                    <button onclick="filterAstrologers('vedic')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-[#0B4A41] transition" data-i18n="filter_vedic">வேத ஜோதிடம்</button>
+                    <button onclick="filterAstrologers('kp')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-[#0B4A41] transition" data-i18n="filter_kp">KP முறை</button>
+                    <button onclick="filterAstrologers('nadi')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-[#0B4A41] transition" data-i18n="filter_nadi">நாடி ஜோதிடம்</button>
+                    <button onclick="filterAstrologers('prasanna')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-[#0B4A41] transition" data-i18n="filter_prasanna">பிரசன்னம்</button>
                 </div>
             </div>
 
@@ -565,73 +508,57 @@ try {
                     $isBusy = ($status === 'busy');
                     $isVideoEnabled = (int)($astro['is_video_enabled'] ?? 1) === 1;
                 ?>
-                <div id="astro-card-<?= $id ?>" class="glass-card rounded-2xl p-5 relative border border-astro-emerald/20 flex flex-col justify-between group <?= $isOnline ? '' : 'opacity-80' ?>" data-category="<?= strtolower($specialities) ?>" data-status="<?= $status ?>">
-                    <!-- Card Header: Avatar & Info -->
+                <div id="astro-card-<?= $id ?>" class="astro-light-card rounded-2xl p-5 flex flex-col justify-between" data-category="<?= strtolower($specialities) ?>" data-status="<?= $status ?>">
                     <div>
-                        <div class="flex items-start gap-4 mb-4">
-                            <!-- Avatar with Online Dot -->
+                        <div class="flex items-start gap-3.5 mb-3.5">
                             <div class="relative flex-shrink-0">
-                                <img src="<?= $avatar ?>" alt="<?= $name ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-astro-gold/60 group-hover:border-astro-gold transition">
-                                <span id="astro-dot-<?= $id ?>" class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full <?= $isOnline ? 'bg-astro-emerald pulse-online' : ($isBusy ? 'bg-amber-500' : 'bg-gray-500') ?> border-2 border-astro-card"></span>
+                                <img src="<?= $avatar ?>" alt="<?= $name ?>" class="w-16 h-16 rounded-2xl object-cover border border-slate-200">
+                                <span id="astro-dot-<?= $id ?>" class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full <?= $isOnline ? 'bg-emerald-500 pulse-online' : ($isBusy ? 'bg-amber-500' : 'bg-slate-400') ?> border-2 border-white"></span>
                             </div>
 
-                            <!-- Astrologer Info -->
                             <div class="flex-1 min-w-0">
-                                <div class="flex items-center justify-between">
-                                    <h3 class="font-bold text-base text-white truncate font-cinzel"><?= $name ?></h3>
-                                    <span id="astro-pill-<?= $id ?>" class="text-[10px] font-bold px-2 py-0.5 rounded-full <?= $isOnline ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : ($isBusy ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-gray-500/20 text-gray-400 border border-gray-500/30') ?>">
-                                        ● <?= $isOnline ? 'நேரலை (Online)' : ($isBusy ? 'ஆலோசனையில்' : 'ஆஃப்லைன் (Offline)') ?>
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="font-bold text-sm sm:text-base text-slate-900 truncate font-cinzel"><?= $name ?></h3>
+                                    <span id="astro-pill-<?= $id ?>" class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 <?= $isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($isBusy ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-500 border border-slate-200') ?>">
+                                        ● <?= $isOnline ? 'Online' : ($isBusy ? 'Busy' : 'Offline') ?>
                                     </span>
                                 </div>
-                                <p class="text-xs text-astro-gold font-medium truncate mt-0.5"><?= $specialities ?></p>
-                                <p class="text-xs text-white/60 mt-0.5"><?= $exp ?> <span data-i18n="years">ஆண்டுகள்</span> • <?= $languages ?></p>
-                                
+                                <p class="text-xs text-emerald-800 font-semibold truncate mt-0.5"><?= $specialities ?></p>
+                                <p class="text-xs text-slate-500 mt-0.5"><?= $exp ?> <span data-i18n="years">yrs</span> • <?= $languages ?></p>
                                 <div class="flex items-center gap-2 mt-2">
-                                    <span class="flex items-center gap-1 text-xs text-astro-gold font-bold bg-astro-gold/10 px-2 py-0.5 rounded-md border border-astro-gold/30">
-                                        <i data-lucide="star" class="w-3 h-3 fill-astro-gold"></i> <?= $rating ?>
+                                    <span class="flex items-center gap-1 text-xs text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                                        ★ <?= $rating ?>
                                     </span>
-                                    <span class="text-[11px] text-white/50"><?= $reviews ?>+ <span data-i18n="consultations">ஆலோசனைகள்</span></span>
+                                    <span class="text-[11px] text-slate-400"><?= $reviews ?>+ <span data-i18n="consultations">consultations</span></span>
                                 </div>
                             </div>
-                        </div>
-
-                        <!-- Highlights Tags -->
-                        <div class="flex flex-wrap gap-1.5 my-3 text-[11px]">
-                            <span class="px-2 py-0.5 rounded-md bg-astro-base/80 border border-astro-emerald/25 text-astro-textMint" data-i18n="tag_accurate">துல்லிய கணிப்பு</span>
-                            <span class="px-2 py-0.5 rounded-md bg-astro-base/80 border border-astro-emerald/25 text-astro-textMint" data-i18n="tag_direct">நேரடி தீர்வு</span>
-                            <span class="px-2 py-0.5 rounded-md bg-astro-base/80 border border-astro-emerald/25 text-astro-textMint" data-i18n="tag_secret">100% ரகசியம்</span>
                         </div>
                     </div>
 
-                    <!-- Card Footer: Rate Cards & Action Buttons -->
-                    <div class="pt-4 border-t border-astro-emerald/15 mt-2">
+                    <div class="pt-3.5 border-t border-slate-100 mt-2">
                         <div class="grid grid-cols-3 gap-2">
-                            <!-- Chat Button -->
-                            <button onclick="startConsultation(<?= $id ?>, 'Chat', <?= $chatRate ?>, '<?= addslashes($name) ?>')" class="btn-emerald py-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-0.5">
-                                <i data-lucide="message-square" class="w-3.5 h-3.5 text-astro-gold"></i>
-                                <span data-i18n="chat">சாட்</span>
-                                <span class="text-[10px] text-astro-gold font-semibold">₹<?= $chatRate ?>/<span data-i18n="per_min">நிமி</span></span>
+                            <button onclick="startConsultation(<?= $id ?>, 'Chat', <?= $chatRate ?>, '<?= addslashes($name) ?>')" class="btn-emerald py-2 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5">
+                                <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                                <span data-i18n="chat">Chat</span>
+                                <span class="text-[10px] font-extrabold">₹<?= $chatRate ?>/<span data-i18n="per_min">m</span></span>
                             </button>
 
-                            <!-- Audio Call Button -->
-                            <button onclick="startConsultation(<?= $id ?>, 'Audio', <?= $audioRate ?>, '<?= addslashes($name) ?>')" class="btn-gold py-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-0.5">
+                            <button onclick="startConsultation(<?= $id ?>, 'Audio', <?= $audioRate ?>, '<?= addslashes($name) ?>')" class="btn-gold py-2 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5">
                                 <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
-                                <span data-i18n="call">அழைப்பு</span>
-                                <span class="text-[10px] text-astro-base font-extrabold">₹<?= $audioRate ?>/<span data-i18n="per_min">நிமி</span></span>
+                                <span data-i18n="call">Call</span>
+                                <span class="text-[10px] font-extrabold">₹<?= $audioRate ?>/<span data-i18n="per_min">m</span></span>
                             </button>
 
-                            <!-- Video Call Button -->
                             <?php if ($isVideoEnabled): ?>
-                            <button id="astro-btn-video-<?= $id ?>" onclick="startConsultation(<?= $id ?>, 'Video', <?= $videoRate ?>, '<?= addslashes($name) ?>')" class="btn-emerald py-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-0.5">
-                                <i data-lucide="video" class="w-3.5 h-3.5 text-astro-gold"></i>
-                                <span data-i18n="video">வீடியோ</span>
-                                <span class="text-[10px] text-astro-gold font-semibold">₹<?= $videoRate ?>/<span data-i18n="per_min">நிமி</span></span>
+                            <button id="astro-btn-video-<?= $id ?>" onclick="startConsultation(<?= $id ?>, 'Video', <?= $videoRate ?>, '<?= addslashes($name) ?>')" class="btn-emerald py-2 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5">
+                                <i data-lucide="video" class="w-3.5 h-3.5"></i>
+                                <span data-i18n="video">Video</span>
+                                <span class="text-[10px] font-extrabold">₹<?= $videoRate ?>/<span data-i18n="per_min">m</span></span>
                             </button>
                             <?php else: ?>
-                            <button id="astro-btn-video-<?= $id ?>" disabled title="இந்த ஜோதிடருக்கு வீடியோ ஆலோசனை வசதி தற்போது முடக்கப்பட்டுள்ளது" class="py-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-0.5 bg-gray-800/80 border border-gray-700/60 opacity-50 cursor-not-allowed text-gray-400">
-                                <i data-lucide="video-off" class="w-3.5 h-3.5 text-gray-500"></i>
-                                <span data-i18n="video_na">வீடியோ N/A</span>
-                                <span class="text-[9px] text-gray-500 font-medium" data-i18n="disabled">முடக்கப்பட்டது</span>
+                            <button id="astro-btn-video-<?= $id ?>" disabled class="py-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-0.5 bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed">
+                                <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
+                                <span data-i18n="video_na">Video N/A</span>
                             </button>
                             <?php endif; ?>
                         </div>
@@ -639,247 +566,173 @@ try {
                 </div>
                 <?php endforeach; ?>
             </div>
-
         </div>
     </section>
 
-    <!-- DAILY PANCHANGAM & KUNDLI / RASI PALAN SECTION -->
-    <section id="panchangam" class="py-16 bg-astro-surface/40 border-y border-astro-emerald/20">
+    <!-- DAILY PANCHANGAM & FREE KUNDALI GENERATOR -->
+    <section id="panchangam" class="py-14 bg-white border-y border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <div class="text-center max-w-3xl mx-auto mb-12">
-                <div class="inline-flex items-center gap-2 text-astro-gold text-xs font-bold tracking-widest uppercase mb-2">
-                    <i data-lucide="sun" class="w-4 h-4"></i> DAILY VEDIC PANCHANGAM & RASIPALAN
-                </div>
-                <h2 class="font-cinzel text-2xl sm:text-4xl font-extrabold text-white">
-                    இன்றைய <span class="text-transparent bg-clip-text bg-gradient-to-r from-astro-gold to-astro-goldAmber">சுப நேரங்கள் & ராசிபலன்</span>
+            <div class="text-center max-w-3xl mx-auto mb-10">
+                <span class="text-emerald-800 text-xs font-bold tracking-widest uppercase">DAILY PANCHANGAM &amp; RASI KATTAM</span>
+                <h2 class="font-cinzel text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                    இன்றைய <span class="text-[#0B4A41]">சுப நேரங்கள் &amp; ராசிக்கட்டம்</span>
                 </h2>
-                <p class="text-xs sm:text-sm text-astro-textMint mt-2 font-tamil">
-                    நாளைய நற்காரியங்களை தொடங்குவதற்கு உகந்த சுப நேரம் மற்றும் தினசரி கிரக சஞ்சார பலன்கள்
-                </p>
             </div>
 
-            <!-- Panchangam Grid Cards -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-10">
-                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-astro-emerald">
-                    <span class="text-xs text-astro-textMint font-semibold flex items-center gap-1.5">
-                        <i data-lucide="clock" class="w-4 h-4 text-astro-emerald"></i> நல்ல நேரம் (Nalla Neram)
-                    </span>
-                    <p class="text-base font-bold text-astro-gold mt-1">காலை: 09:15 AM - 10:15 AM</p>
-                    <p class="text-xs text-white/70">மாலை: 04:45 PM - 05:45 PM</p>
+                <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200">
+                    <span class="text-xs text-emerald-900 font-bold">நல்ல நேரம் (Nalla Neram)</span>
+                    <p class="text-sm font-bold text-[#0B4A41] mt-1">09:15 AM – 10:15 AM</p>
+                    <p class="text-xs text-slate-500">04:45 PM – 05:45 PM</p>
                 </div>
-
-                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-astro-gold">
-                    <span class="text-xs text-astro-textMint font-semibold flex items-center gap-1.5">
-                        <i data-lucide="sunrise" class="w-4 h-4 text-astro-gold"></i> கௌரி நல்ல நேரம்
-                    </span>
-                    <p class="text-base font-bold text-astro-gold mt-1">பிற்பகல்: 01:30 PM - 02:30 PM</p>
-                    <p class="text-xs text-white/70">இரவு: 09:30 PM - 10:30 PM</p>
+                <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+                    <span class="text-xs text-amber-900 font-bold">கௌரி நல்ல நேரம்</span>
+                    <p class="text-sm font-bold text-amber-800 mt-1">01:30 PM – 02:30 PM</p>
+                    <p class="text-xs text-slate-500">09:30 PM – 10:30 PM</p>
                 </div>
-
-                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-red-500">
-                    <span class="text-xs text-red-300 font-semibold flex items-center gap-1.5">
-                        <i data-lucide="alert-circle" class="w-4 h-4 text-red-400"></i> ராகு காலம் (Rahu Kalam)
-                    </span>
-                    <p class="text-base font-bold text-red-400 mt-1">பிற்பகல்: 03:00 PM - 04:30 PM</p>
-                    <p class="text-xs text-white/60">சுப காரியங்களை தவிர்க்கவும்</p>
+                <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200">
+                    <span class="text-xs text-rose-900 font-bold">ராகு காலம் (Rahu Kalam)</span>
+                    <p class="text-sm font-bold text-rose-700 mt-1">03:00 PM – 04:30 PM</p>
+                    <p class="text-xs text-slate-500">Avoid auspicious starts</p>
                 </div>
-
-                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-amber-500">
-                    <span class="text-xs text-amber-300 font-semibold flex items-center gap-1.5">
-                        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i> எமகண்டம் & குளிகை
-                    </span>
-                    <p class="text-base font-bold text-amber-300 mt-1">குளிகை: 12:00 PM - 01:30 PM</p>
-                    <p class="text-xs text-white/60">எமகண்டம்: 09:00 AM - 10:30 AM</p>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <span class="text-xs text-slate-800 font-bold">எமகண்டம் &amp; குளிகை</span>
+                    <p class="text-sm font-bold text-slate-900 mt-1">Kuligai: 12:00 PM – 01:30 PM</p>
+                    <p class="text-xs text-slate-500">Yamagandam: 09:00 AM – 10:30 AM</p>
                 </div>
             </div>
 
-            <!-- 12 Rasis Forecast Tabs / Grid -->
-            <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-astro-emerald/30">
-                <div class="flex items-center justify-between mb-6">
-                    <h3 class="font-cinzel text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-                        <i data-lucide="sparkles" class="w-5 h-5 text-astro-gold"></i> 12 ராசிகளின் இன்றைய பலன்கள்
-                    </h3>
-                    <span class="text-xs text-astro-gold font-semibold">நவக்கிரக ஆசி பெற்ற பலன்கள்</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs font-tamil">
-                    <div class="p-3.5 rounded-xl bg-astro-base/70 border border-astro-emerald/20 hover:border-astro-gold/50 transition">
-                        <span class="text-astro-gold font-bold text-sm block mb-1">♈ மேஷம் (Aries)</span>
-                        <p class="text-white/80">தொழில் முயற்சிகளில் பண வரவு உண்டு. புது முடிவுகள் எடுப்பதற்கு மிக அனுகூலமான நாள்.</p>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-astro-base/70 border border-astro-emerald/20 hover:border-astro-gold/50 transition">
-                        <span class="text-astro-gold font-bold text-sm block mb-1">♉ ரிஷபம் (Taurus)</span>
-                        <p class="text-white/80">குடும்பத்தில் மகிழ்ச்சியும் நிம்மதியும் நிலவும். பிரயாணங்கள் நல்ல காரிய வெற்றியைத் தரும்.</p>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-astro-base/70 border border-astro-emerald/20 hover:border-astro-gold/50 transition">
-                        <span class="text-astro-gold font-bold text-sm block mb-1">♊ மிதுனம் (Gemini)</span>
-                        <p class="text-white/80">உடல் ஆரோக்கியத்தில் கவனம் தேவை. ஆன்மீக வழிபாடுகள் மற்றும் பரிகாரங்களுக்கு உகந்தது.</p>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-astro-base/70 border border-astro-emerald/20 hover:border-astro-gold/50 transition">
-                        <span class="text-astro-gold font-bold text-sm block mb-1">♋ கடகம் (Cancer)</span>
-                        <p class="text-white/80">பெரியோர்களின் ஆதரவு கிடைக்கும். வியாபார கூட்டு முயற்சிகளில் நல்ல லாபம் காண இயலும்.</p>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-astro-base/70 border border-astro-emerald/20 hover:border-astro-gold/50 transition">
-                        <span class="text-astro-gold font-bold text-sm block mb-1">♌ சிம்மம் (Leo)</span>
-                        <p class="text-white/80">தலைமைப் பண்பு பிரகாசிக்கும். திருமண பேச்சுவார்த்தைகள் தடையின்றி நல்ல முடிவுக்கு வரும்.</p>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-astro-base/70 border border-astro-emerald/20 hover:border-astro-gold/50 transition">
-                        <span class="text-astro-gold font-bold text-sm block mb-1">♍ கன்னி (Virgo)</span>
-                        <p class="text-white/80">படைப்புத்திறன் சார்ந்த பணிகள் வெற்றி தரும். தெய்வீக அனுகிரகம் உங்கள் முதலீடுகளைக் காக்கும்.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- FREE INTERACTIVE VEDIC KUNDALI & PDF REPORT GENERATOR -->
-            <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-astro-gold/30 mt-8">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <!-- FREE INTERACTIVE VEDIC KUNDALI & WHITE RASI KATTAM -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-slate-50 border border-slate-200">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
                     <div>
-                        <span class="text-[11px] font-bold uppercase tracking-widest text-astro-gold flex items-center gap-1.5">
-                            <i data-lucide="compass" class="w-4 h-4"></i> FREE VEDIC KUNDALI & PDF REPORT
-                        </span>
-                        <h3 class="font-cinzel text-lg sm:text-xl font-bold text-white mt-1">
-                            இலவச ஜாதக கட்டம் & PDF அறிக்கை (Generate Free Kundali)
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-800">FREE VEDIC KUNDALI &amp; PDF REPORT</span>
+                        <h3 class="font-cinzel text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                            இலவச ஜாதக கட்டம் &amp; PDF அறிக்கை
                         </h3>
                     </div>
+                    <a href="kundli_chart.php" class="bg-[#0B4A41] hover:bg-[#083831] text-white px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5">
+                        <i data-lucide="grid" class="w-4 h-4 text-amber-300"></i> Open Full 4x4 Rasi Kattam &amp; Tharabalam
+                    </a>
                 </div>
                 <form onsubmit="generateWebKundali(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
-                    <input type="text" id="k-name" placeholder="பெயர் (Full Name)" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
-                    <select id="k-gender" class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
-                        <option value="Male">ஆண் (Male)</option>
-                        <option value="Female">பெண் (Female)</option>
+                    <input type="text" id="k-name" placeholder="Full Name" required class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
+                    <select id="k-gender" class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
                     </select>
-                    <input type="date" id="k-dob" value="1996-08-15" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
-                    <input type="time" id="k-tob" value="10:30" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
-                    <input type="text" id="k-place" value="Chennai, Tamil Nadu" placeholder="பிறந்த ஊர் (Birth Place)" required class="bg-astro-base border border-astro-emerald/30 rounded-xl p-3 text-white focus:border-astro-gold focus:outline-none">
+                    <input type="date" id="k-dob" value="1996-08-15" required class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
+                    <input type="time" id="k-tob" value="10:30" required class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
+                    <input type="text" id="k-place" value="Chennai, Tamil Nadu" placeholder="Birth Place" required class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
                     <button type="submit" id="k-submit-btn" class="btn-gold rounded-xl p-3 font-bold flex items-center justify-center gap-1.5">
                         <i data-lucide="sparkles" class="w-4 h-4"></i> ஜாதகம் கணிக்குக
                     </button>
                 </form>
 
-                <!-- Dynamic Kundali Result Container -->
-                <div id="web-kundali-result" class="hidden mt-6 p-5 rounded-2xl bg-astro-base/80 border border-astro-gold/40 space-y-4 text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-astro-emerald/20 pb-3">
+                <div id="web-kundali-result" class="hidden mt-6 p-5 rounded-2xl bg-white border border-slate-200 space-y-4 text-xs text-slate-800">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                         <div>
-                            <h4 id="kr-title" class="font-cinzel text-base font-bold text-astro-gold"></h4>
-                            <p id="kr-subtitle" class="text-white/70 text-[11px]"></p>
+                            <h4 id="kr-title" class="font-cinzel text-base font-bold text-[#0B4A41]"></h4>
+                            <p id="kr-subtitle" class="text-slate-500 text-[11px]"></p>
                         </div>
                         <a id="kr-pdf-link" href="#" target="_blank" class="btn-emerald px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5">
-                            <i data-lucide="printer" class="w-4 h-4 text-astro-gold"></i> PDF ஜாதகம் பதிவிறக்கம் / Print
+                            <i data-lucide="printer" class="w-4 h-4"></i> PDF / Print
                         </a>
                     </div>
                     <div id="kr-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
                 </div>
             </div>
-
         </div>
     </section>
 
-    <!-- WHY CHOOSE ASTROSUBAM TRUST BADGES -->
-    <section id="services" class="py-16">
+    <!-- WHY CHOOSE ASTROSUBAM -->
+    <section id="services" class="py-14">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-12">
-                <span class="text-astro-gold text-xs font-bold uppercase tracking-widest">WHY CHOOSE ASTROSUBAM</span>
-                <h2 class="font-cinzel text-2xl sm:text-3xl font-extrabold text-white mt-1">
-                    ஏன் எங்களின் <span class="text-astro-gold">ஆஸ்ட்ரோசுபம்</span> ஆலோசனை?
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="text-emerald-800 text-xs font-bold uppercase tracking-widest">WHY ASTROSUBAM</span>
+                <h2 class="font-cinzel text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                    நம்பகமான <span class="text-[#0B4A41]">ஆஸ்ட்ரோசுபம்</span> சேவைகள்
                 </h2>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="glass-card p-6 rounded-3xl text-center flex flex-col items-center">
-                    <div class="w-14 h-14 rounded-2xl bg-astro-emerald/20 flex items-center justify-center text-astro-emerald mb-4 border border-astro-emerald/40">
-                        <i data-lucide="shield-check" class="w-7 h-7"></i>
-                    </div>
-                    <h3 class="font-bold text-base text-white mb-2 font-cinzel">100% ரகசியத்தன்மை & பாதுகாப்பு</h3>
-                    <p class="text-xs text-white/70 leading-relaxed font-tamil">
-                        உங்கள் ஜாதக விபரங்கள், ஆடியோ/வீடியோ உரையாடல்கள் அனைத்தும் அதியுயர் Agora RTC எண்ட்-டு-எண்ட் மறைகுறியாக்கத்துடன் பாதுகாக்கப்படுகிறது.
-                    </p>
+                <div class="astro-light-card p-6 rounded-2xl text-center flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-[#0B4A41] flex items-center justify-center mb-3"><i data-lucide="shield-check" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-base text-slate-900 mb-2 font-cinzel">100% Private &amp; Encrypted</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed font-tamil">Agora RTC மூலம் பாதுகாப்பான நேரலை ஆடியோ, வீடியோ &amp; சாட் ஆலோசனை.</p>
                 </div>
-
-                <div class="glass-card p-6 rounded-3xl text-center flex flex-col items-center">
-                    <div class="w-14 h-14 rounded-2xl bg-astro-gold/20 flex items-center justify-center text-astro-gold mb-4 border border-astro-gold/40">
-                        <i data-lucide="award" class="w-7 h-7"></i>
-                    </div>
-                    <h3 class="font-bold text-base text-white mb-2 font-cinzel">அங்கீகரிக்கப்பட்ட வேத வித்வான்கள்</h3>
-                    <p class="text-xs text-white/70 leading-relaxed font-tamil">
-                        10+ ஆண்டுகளுக்கு மேலான அனுபவம் கொண்ட தகுதியான ஜோதிடர்கள் மட்டுமே கடுமையான தேர்வு முறைக்கு பின் இணைக்கப்படுகின்றனர்.
-                    </p>
+                <div class="astro-light-card p-6 rounded-2xl text-center flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3"><i data-lucide="award" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-base text-slate-900 mb-2 font-cinzel">Verified Vedic Experts</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed font-tamil">10+ ஆண்டுகள் அனுபவம் கொண்ட அங்கீகரிக்கப்பட்ட ஜோதிட குருமார்கள்.</p>
                 </div>
-
-                <div class="glass-card p-6 rounded-3xl text-center flex flex-col items-center">
-                    <div class="w-14 h-14 rounded-2xl bg-astro-emerald/20 flex items-center justify-center text-astro-emerald mb-4 border border-astro-emerald/40">
-                        <i data-lucide="zap" class="w-7 h-7"></i>
-                    </div>
-                    <h3 class="font-bold text-base text-white mb-2 font-cinzel">நிமிடத்திற்கு கட்டணம் & வாலட் சேமிப்பு</h3>
-                    <p class="text-xs text-white/70 leading-relaxed font-tamil">
-                        நீங்கள் பேசும் வினாடிகளுக்கு மட்டுமே கட்டணம். மீதமுள்ள தொகை உங்கள் வாலட்டிலேயே பாதுகாப்பாக இருக்கும்.
-                    </p>
+                <div class="astro-light-card p-6 rounded-2xl text-center flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-[#0B4A41] flex items-center justify-center mb-3"><i data-lucide="zap" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-base text-slate-900 mb-2 font-cinzel">Pay-Per-Minute Wallet</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed font-tamil">பேசும் நேரத்திற்கு மட்டுமே கட்டணம்; Razorpay மூலம் உடனடி வாலட் ரீசார்ஜ்.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- FOOTER -->
-    <footer class="mt-auto border-t border-astro-emerald/20 bg-astro-base/90 pt-12 pb-8">
+    <footer class="mt-auto bg-[#0B4A41] text-white pt-12 pb-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 pb-8 border-b border-astro-emerald/15">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 pb-8 border-b border-white/15">
                 <div class="space-y-3">
                     <div class="flex items-center gap-2">
-                        <img src="assets/logo.jpg" alt="Logo" class="w-8 h-8 rounded-lg border border-astro-gold">
-                        <span class="font-cinzel text-lg font-bold text-astro-gold">ASTROSUBAM</span>
+                        <img src="assets/logo.jpg" alt="Logo" class="w-8 h-8 rounded-lg border border-amber-300">
+                        <span class="font-cinzel text-lg font-bold text-amber-300">ASTROSUBAM</span>
                     </div>
-                    <p class="text-xs text-white/60 font-tamil leading-relaxed">
+                    <p class="text-xs text-emerald-100/80 font-tamil leading-relaxed">
                         வேத ஜோதிடம், KP கணிதம் மற்றும் நாடி சாஸ்திரத்தின் மூலம் துல்லியமான எதிர்கால வழிகாட்டல்.
                     </p>
                 </div>
 
                 <div>
-                    <h4 class="font-bold text-xs uppercase tracking-wider text-astro-gold mb-3">ஆலோசனைகள்</h4>
-                    <ul class="space-y-2 text-xs text-white/70">
-                        <li><a href="#astrologers" class="hover:text-astro-gold">திருமண பொருத்தம்</a></li>
-                        <li><a href="#astrologers" class="hover:text-astro-gold">வேலை & தொழில் மேன்மை</a></li>
-                        <li><a href="#astrologers" class="hover:text-astro-gold">தோஷ நிவர்த்தி பரிகாரம்</a></li>
-                        <li><a href="#astrologers" class="hover:text-astro-gold">குழந்தை பாக்கிய கணிப்பு</a></li>
+                    <h4 class="font-bold text-xs uppercase tracking-wider text-amber-300 mb-3">ஆலோசனைகள்</h4>
+                    <ul class="space-y-2 text-xs text-emerald-100/80">
+                        <li><a href="#astrologers" class="hover:text-amber-300">திருமண பொருத்தம்</a></li>
+                        <li><a href="#astrologers" class="hover:text-amber-300">வேலை &amp; தொழில் மேன்மை</a></li>
+                        <li><a href="#astrologers" class="hover:text-amber-300">தோஷ நிவர்த்தி பரிகாரம்</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="font-bold text-xs uppercase tracking-wider text-astro-gold mb-3">இணைப்புகள்</h4>
-                    <ul class="space-y-2 text-xs text-white/70">
-                        <li><a href="#panchangam" class="hover:text-astro-gold">இன்றைய பஞ்சாங்கம்</a></li>
-                        <li><button onclick="openWalletModal()" class="hover:text-astro-gold">வாலட் ரீசார்ஜ்</button></li>
-                        <li><a href="#astrologers" class="hover:text-astro-gold">ஜோதிடர்கள் பட்டியல்</a></li>
+                    <h4 class="font-bold text-xs uppercase tracking-wider text-amber-300 mb-3">இணைப்புகள்</h4>
+                    <ul class="space-y-2 text-xs text-emerald-100/80">
+                        <li><a href="kundli_chart.php" class="hover:text-amber-300">ராசிக்கட்டம் (D1/D9)</a></li>
+                        <li><button onclick="openWalletModal()" class="hover:text-amber-300">வாலட் ரீசார்ஜ்</button></li>
+                        <li><a href="#astrologers" class="hover:text-amber-300">ஜோதிடர்கள் பட்டியல்</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="font-bold text-xs uppercase tracking-wider text-astro-gold mb-3">கொள்கைகள் & சட்டம்</h4>
-                    <ul class="space-y-2 text-xs text-white/70">
-                        <li><a href="privacy.php" target="_blank" class="hover:text-astro-gold">தனியுரிமைக் கொள்கை (Privacy)</a></li>
-                        <li><a href="terms.php" target="_blank" class="hover:text-astro-gold">விதிமுறைகள் (Terms)</a></li>
-                        <li><a href="delete_account.php" target="_blank" class="text-red-300 hover:text-red-200">கணக்கு நீக்கம் (Delete Account)</a></li>
-                        <li><a href="refund.php" target="_blank" class="hover:text-astro-gold">ரீஃபண்ட் கொள்கை (Refunds)</a></li>
+                    <h4 class="font-bold text-xs uppercase tracking-wider text-amber-300 mb-3">கொள்கைகள்</h4>
+                    <ul class="space-y-2 text-xs text-emerald-100/80">
+                        <li><a href="privacy.php" target="_blank" class="hover:text-amber-300">Privacy Policy</a></li>
+                        <li><a href="terms.php" target="_blank" class="hover:text-amber-300">Terms of Service</a></li>
+                        <li><a href="delete_account.php" target="_blank" class="text-rose-200 hover:text-white">Delete Account</a></li>
+                        <li><a href="refund.php" target="_blank" class="hover:text-amber-300">Refund Policy</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="font-bold text-xs uppercase tracking-wider text-astro-gold mb-3">உதவி & ஆதரவு</h4>
-                    <p class="text-xs text-white/60 mb-2">24/7 வாடிக்கையாளர் உதவி மையம்</p>
-                    <p class="text-xs text-astro-gold font-bold">support@astrosubam.com</p>
-                    <p class="text-xs text-white/70 mt-1">ஹெல்ப்லைன்: +91 99988 87770</p>
+                    <h4 class="font-bold text-xs uppercase tracking-wider text-amber-300 mb-3">உதவி &amp; ஆதரவு</h4>
+                    <p class="text-xs text-emerald-100/80 mb-2">24/7 Support Desk</p>
+                    <p class="text-xs text-amber-300 font-bold">support@astrosubam.com</p>
+                    <p class="text-xs text-emerald-100/80 mt-1">+91 99988 87770</p>
                 </div>
             </div>
 
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-white/50 gap-3">
-                <p>© 2026 AstroSubam.com. All Rights Reserved. Auspicious Vedic Jyotish Consultation.</p>
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-emerald-100/70 gap-3">
+                <p>© 2026 AstroSubam.com. All Rights Reserved.</p>
                 <div class="flex items-center gap-3 text-[11px]">
-                    <a href="privacy.php" class="hover:text-astro-gold">Privacy Policy</a>
+                    <a href="privacy.php" class="hover:text-amber-300">Privacy</a>
                     <span>•</span>
-                    <a href="terms.php" class="hover:text-astro-gold">Terms of Service</a>
+                    <a href="terms.php" class="hover:text-amber-300">Terms</a>
                     <span>•</span>
-                    <a href="delete_account.php" class="hover:text-red-400">Delete Account</a>
-                    <span>•</span>
-                    <a href="refund.php" class="hover:text-astro-gold">Refund Policy</a>
+                    <a href="refund.php" class="hover:text-amber-300">Refunds</a>
                 </div>
             </div>
         </div>
