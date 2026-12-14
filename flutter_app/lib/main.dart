@@ -1195,15 +1195,19 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Image.asset('assets/logo.jpg', height: 38, width: 38, fit: BoxFit.cover),
             ),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'ASTROSUBAM',
-                  style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1.2),
-                ),
-                Text('Auspicious Life Guidance', style: TextStyle(color: AstroTheme.textMint, fontSize: 10)),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Text(
+                    'ASTROSUBAM',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 1.1),
+                  ),
+                  Text('Auspicious Life Guidance', overflow: TextOverflow.ellipsis, style: TextStyle(color: AstroTheme.textMint, fontSize: 10)),
+                ],
+              ),
             ),
           ],
         ),
@@ -6469,30 +6473,50 @@ class _AuthScreenState extends State<AuthScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Vedic Logo
-                // Language Picker on Login Screen (persists across login & charts)
-                ValueListenableBuilder<String>(
-                  valueListenable: AstroLocale.currentLang,
-                  builder: (ctx, activeLang, _) {
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        for (final entry in [('ta', 'தமிழ்'), ('en', 'English'), ('hi', 'हिन्दी')])
-                          Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: ChoiceChip(
-                              label: Text(entry.$2, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: activeLang == entry.$1 ? AstroTheme.emeraldNight : Colors.white70)),
-                              selected: activeLang == entry.$1,
-                              selectedColor: activeColor,
-                              backgroundColor: AstroTheme.jadeContainer,
-                              onSelected: (_) => SessionStorage.saveLanguage(entry.$1),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
+                // Single Compact Language Switcher (no duplicate / no overlap)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ValueListenableBuilder<String>(
+                    valueListenable: AstroLocale.currentLang,
+                    builder: (ctx, activeLang, _) {
+                      return Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: AstroTheme.jadeContainer,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: activeColor.withAlpha(80)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final entry in [('ta', 'தமிழ்'), ('en', 'ENG'), ('hi', 'हिन्दी')])
+                              GestureDetector(
+                                onTap: () => SessionStorage.saveLanguage(entry.$1),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: activeLang == entry.$1 ? activeColor : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Text(
+                                    entry.$2,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: activeLang == entry.$1 ? AstroTheme.emeraldNight : Colors.white70,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+
+                // Vedic Logo
 
                 Container(
                   padding: const EdgeInsets.all(4),
@@ -6535,29 +6559,6 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 20),
 
                 // Role Selector Tabs (Devotee vs Astrologer)
-                // Language Picker on Login Screen (persists across login & charts)
-                ValueListenableBuilder<String>(
-                  valueListenable: AstroLocale.currentLang,
-                  builder: (ctx, activeLang, _) {
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        for (final entry in [('ta', 'தமிழ்'), ('en', 'English'), ('hi', 'हिन्दी')])
-                          Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: ChoiceChip(
-                              label: Text(entry.$2, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: activeLang == entry.$1 ? AstroTheme.emeraldNight : Colors.white70)),
-                              selected: activeLang == entry.$1,
-                              selectedColor: activeColor,
-                              backgroundColor: AstroTheme.jadeContainer,
-                              onSelected: (_) => SessionStorage.saveLanguage(entry.$1),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
 
                 Container(
                   padding: const EdgeInsets.all(4),
