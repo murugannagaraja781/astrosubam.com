@@ -3138,6 +3138,7 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
     final signNames = _signsByLang[_lang] ?? _signsByLang['en']!;
     final planetMap = _planetShortByLang[_lang] ?? _planetShortByLang['en']!;
     return Container(
+      width: double.infinity,
       constraints: const BoxConstraints(minHeight: 78),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
       decoration: BoxDecoration(
@@ -3236,6 +3237,7 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                   children: [
                     Expanded(
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(child: _buildSignCell(10, grouped[10]!, lagnaIdx)),
                           Expanded(child: _buildSignCell(9, grouped[9]!, lagnaIdx)),
@@ -3262,6 +3264,7 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                     ),
                     Expanded(
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(child: _buildSignCell(3, grouped[3]!, lagnaIdx)),
                           Expanded(child: _buildSignCell(4, grouped[4]!, lagnaIdx)),
@@ -3306,8 +3309,15 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
     final headerTitle = _lang == 'ta'
         ? 'ராசிக்கட்டம் • ${widget.initialName}'
         : (_lang == 'hi' ? 'राशि चक्र • ${widget.initialName}' : 'Rasi Chart • ${widget.initialName}');
-    final rasiCenterTitle = _lang == 'ta' ? 'ராசி கட்டம்\nRasi (D1)' : (_lang == 'hi' ? 'लग्न / राशि (D1)' : 'Rasi Chart (D1)');
-    final d9CenterTitle = _lang == 'ta' ? 'நவாம்சம்\nNavamsa (D9)' : (_lang == 'hi' ? 'नवांश (D9)' : 'Navamsa (D9)');
+    final headerSub = _lang == 'ta'
+        ? 'தென்னிந்திய ராசி, நவாம்சம், தாரபலம் & ஹோரை'
+        : (_lang == 'hi' ? 'दक्षिण भारतीय राशि, नवांश, ताराबल एवं होरा' : 'South Indian Rasi, Navamsa (D9), Tharabalam & Horai');
+    final rasiCenterTitle = _lang == 'ta' ? 'ராசி கட்டம் (D1)' : (_lang == 'hi' ? 'राशि चक्र (D1)' : 'Rasi Chart (D1)');
+    final d9CenterTitle = _lang == 'ta' ? 'நவாம்சம் (D9)' : (_lang == 'hi' ? 'नवांश चक्र (D9)' : 'Navamsa (D9)');
+    final ayanRaw = (meta['ayanamsaType'] ?? _ayanamsa).toString();
+    final ayanLabel = _lang == 'ta'
+        ? (ayanRaw == 'KP' ? 'கே.பி' : 'லஹிரி')
+        : (_lang == 'hi' ? (ayanRaw == 'KP' ? 'के.पी' : 'लाहिड़ी') : ayanRaw);
     final calcBtnLabel = _lang == 'ta' ? 'கணிப்பு' : (_lang == 'hi' ? 'गणना' : 'Calculate');
 
     return Container(
@@ -3328,8 +3338,8 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(headerTitle, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
-                      const Text('South Indian Rasi, Navamsa (D9), Panchanga & Dasha', style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 10)),
+                      Text(headerTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                      Text(headerSub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFA7F3D0), fontSize: 10)),
                     ],
                   ),
                 ),
@@ -3354,6 +3364,26 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
               ],
             ),
           ),
+          // Pinned Tab Bar directly below header (always visible without scrolling)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildTabChip(0, _lang == 'ta' ? 'ராசி & நவாம்சம்' : (_lang == 'hi' ? 'राशि एवं नवांश' : 'Rasi & D9')),
+                  _buildTabChip(1, _lang == 'ta' ? 'தாரபலம் & ஹோரை' : (_lang == 'hi' ? 'ताराबल एवं होरा' : 'Tharabalam & Horai')),
+                  _buildTabChip(2, _lang == 'ta' ? 'பஞ்சாங்கம் & கிழமை' : (_lang == 'hi' ? 'पंचांग एवं वार' : 'Panchangam & Weekday')),
+                  _buildTabChip(3, _lang == 'ta' ? 'கிரக நிலை & தசா' : (_lang == 'hi' ? 'ग्रह एवं दशा' : 'Planets & Dasha')),
+                ],
+              ),
+            ),
+          ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(12),
@@ -3372,17 +3402,17 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                       children: [
                         Row(
                           children: [
-                            Expanded(child: TextField(controller: _dateCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            Expanded(child: TextField(controller: _dateCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: InputDecoration(labelText: _lang == 'ta' ? 'பிறந்த தேதி' : (_lang == 'hi' ? 'जन्म तिथि' : 'Date (YYYY-MM-DD)'), labelStyle: const TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
                             const SizedBox(width: 8),
-                            Expanded(child: TextField(controller: _timeCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Time (HH:mm)', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            Expanded(child: TextField(controller: _timeCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: InputDecoration(labelText: _lang == 'ta' ? 'பிறந்த நேரம்' : (_lang == 'hi' ? 'जन्म समय' : 'Time (HH:mm)'), labelStyle: const TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
                             const SizedBox(width: 8),
                             DropdownButton<String>(
                               value: _ayanamsa,
                               dropdownColor: Colors.white,
                               style: const TextStyle(color: Color(0xFF0B4A41), fontSize: 12, fontWeight: FontWeight.bold),
-                              items: const [
-                                DropdownMenuItem(value: 'Lahiri', child: Text('Lahiri')),
-                                DropdownMenuItem(value: 'KP', child: Text('KP')),
+                              items: [
+                                DropdownMenuItem(value: 'Lahiri', child: Text(_lang == 'ta' ? 'லஹிரி' : (_lang == 'hi' ? 'लाहिड़ी' : 'Lahiri'))),
+                                DropdownMenuItem(value: 'KP', child: Text(_lang == 'ta' ? 'கே.பி' : (_lang == 'hi' ? 'के.पी' : 'KP'))),
                               ],
                               onChanged: (v) {
                                 if (v != null) setState(() => _ayanamsa = v);
@@ -3393,9 +3423,9 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Expanded(child: TextField(controller: _latCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Lat', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            Expanded(child: TextField(controller: _latCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: InputDecoration(labelText: _lang == 'ta' ? 'அட்சரேகை' : (_lang == 'hi' ? 'अक्षांश' : 'Lat'), labelStyle: const TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
                             const SizedBox(width: 8),
-                            Expanded(child: TextField(controller: _lngCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: const InputDecoration(labelText: 'Lng', labelStyle: TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
+                            Expanded(child: TextField(controller: _lngCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: InputDecoration(labelText: _lang == 'ta' ? 'தீர்க்கரேகை' : (_lang == 'hi' ? 'देशांतर' : 'Lng'), labelStyle: const TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
                             const SizedBox(width: 8),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF97316), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
@@ -3412,30 +3442,18 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                   if (_loading)
                     const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: Color(0xFF0B4A41))))
                   else if (_chartData == null)
-                    const Center(child: Text('Unable to load Rasi Kattam. Tap retry.', style: TextStyle(color: Colors.redAccent)))
+                    Center(child: Text(_lang == 'ta' ? 'ராசிக்கட்டம் ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.' : (_lang == 'hi' ? 'राशि चक्र लोड नहीं हो सका।' : 'Unable to load Rasi Kattam. Tap retry.'), style: const TextStyle(color: Colors.redAccent)))
                   else ...[
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildTabChip(0, _lang == 'ta' ? 'ராசி & நவாம்சம்' : (_lang == 'hi' ? 'राशि एवं नवांश' : 'Rasi & D9')),
-                          _buildTabChip(1, _lang == 'ta' ? 'தாரபலம் & ஹோரை' : (_lang == 'hi' ? 'ताराबल एवं होरा' : 'Tharabalam & Horai')),
-                          _buildTabChip(2, _lang == 'ta' ? 'பஞ்சாங்கம் & கிழமை' : (_lang == 'hi' ? 'पंचांग एवं वार' : 'Panchangam & Weekday')),
-                          _buildTabChip(3, _lang == 'ta' ? 'கிரக நிலை & தசா' : (_lang == 'hi' ? 'ग्रह एवं दशा' : 'Planets & Dasha')),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     if (_activeTab == 0) ...[
                       _buildSouthIndianGrid(
                         rasiCenterTitle,
-                        '${meta['date'] ?? ''} ${meta['time'] ?? ''}\n${meta['ayanamsaType'] ?? 'Lahiri'} (${meta['ayanamsaDeg'] ?? ''}°)',
+                        '${meta['date'] ?? ''} ${meta['time'] ?? ''}\n$ayanLabel (${meta['ayanamsaDeg'] ?? ''}°)',
                         planets,
                       ),
                       const SizedBox(height: 16),
                       _buildSouthIndianGrid(
                         d9CenterTitle,
-                        'D9 Divisional\n${meta['ayanamsaType'] ?? 'Lahiri'}',
+                        _lang == 'ta' ? 'நவாம்ச கட்டம்\n$ayanLabel' : (_lang == 'hi' ? 'नवांश विभाजन\n$ayanLabel' : 'D9 Divisional\n$ayanLabel'),
                         d9Planets,
                       ),
                     ] else if (_activeTab == 1) ...[
@@ -3454,7 +3472,7 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                               children: [
                                 Expanded(
                                   child: Text(
-                                    _lang == 'ta' ? 'தாரபலம் (Tharabalam)' : (_lang == 'hi' ? 'ताराबल (Tharabalam)' : 'Tharabalam'),
+                                    _lang == 'ta' ? 'தாரபலம்' : (_lang == 'hi' ? 'ताराबल' : 'Tharabalam'),
                                     style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13.5),
                                   ),
                                 ),
@@ -3504,7 +3522,7 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _lang == 'ta' ? 'ஹோரை நேரம் (Horai)' : (_lang == 'hi' ? 'होरा समय (Horai)' : 'Planetary Horai'),
+                              _lang == 'ta' ? 'ஹோரை நேரம்' : (_lang == 'hi' ? 'होरा समय' : 'Planetary Horai'),
                               style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 13.5),
                             ),
                             const SizedBox(height: 8),
@@ -3620,7 +3638,7 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                                     ),
                                     Expanded(
                                       child: Text(
-                                        '$signText ${p['degreeFormatted']} • H${p['house']}',
+                                        '$signText ${p['degreeFormatted']} • ${_lang == 'ta' ? 'பா' : (_lang == 'hi' ? 'भ' : 'H')}${p['house']}',
                                         style: const TextStyle(color: Color(0xFF374151), fontSize: 11),
                                       ),
                                     ),
