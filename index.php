@@ -346,73 +346,73 @@ try {
         $featStatus = strtolower($feat['call_status'] ?? 'offline');
         $featOnline = ($featStatus === 'available');
     ?>
-    <section class="relative overflow-hidden bg-gradient-to-br from-[#0B4A41] via-[#073730] to-[#04241F] text-white py-12 lg:py-16">
+    <section class="relative overflow-hidden bg-gradient-to-b from-[#FFFDF7] via-[#F8FAFC] to-white border-b border-slate-200 py-12 lg:py-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div class="lg:col-span-7 space-y-5">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-amber-300 text-xs font-semibold">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-online"></span>
-                        <span>Verified Vedic Astrologers • Call, Video &amp; Chat</span>
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#0B4A41] text-xs font-bold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-online"></span>
+                        <span>Trusted Vedic Astrology • Live Audio, Video &amp; Chat</span>
                     </div>
 
-                    <h1 class="font-cinzel text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-white">
-                        நேரலை <span class="text-amber-300">வேத ஜோதிட</span> ஆலோசனை
+                    <h1 class="font-cinzel text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900">
+                        நேரலை <span class="text-[#0B4A41]">வேத ஜோதிட</span> ஆலோசனை
                     </h1>
 
-                    <p class="text-emerald-50/90 text-sm sm:text-base max-w-2xl font-tamil leading-relaxed">
+                    <p class="text-slate-600 text-sm sm:text-base max-w-2xl font-tamil leading-relaxed">
                         திருமணம், தொழில், செல்வம் மற்றும் ஜாதக தோஷங்களுக்கு துல்லியமான வழிகாட்டல்.
-                        அனுபவமிக்க ஜோதிடர்களிடம் நேரலை <b>Audio Call, Video Call &amp; Chat</b> மூலம் உடனடியாகப் பேசுங்கள்.
+                        அனுபவமிக்க ஜோதிடர்களிடம் <b class="text-slate-900">Call, Video &amp; Chat</b> மூலம் உடனடியாகப் பேசுங்கள்.
                     </p>
 
                     <div class="flex flex-wrap items-center gap-3 pt-1">
-                        <a href="#astrologers" class="btn-gold px-7 py-3 rounded-xl text-sm flex items-center gap-2">
-                            <i data-lucide="phone-call" class="w-4 h-4"></i> இப்போதே பேசுக (Consult Now)
+                        <a href="#astrologers" class="bg-[#0B4A41] hover:bg-[#083831] text-white px-7 py-3.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-md transition">
+                            <i data-lucide="phone-call" class="w-4 h-4 text-amber-300"></i> இப்போதே பேசுக (Consult Now)
                         </a>
-                        <a href="kundli_chart.php" class="bg-white/10 hover:bg-white/20 border border-white/25 text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 transition">
-                            <i data-lucide="grid" class="w-4 h-4 text-amber-300"></i> இலவச ராசிக்கட்டம்
+                        <a href="kundli_chart.php" class="bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 px-6 py-3.5 rounded-xl font-bold text-sm flex items-center gap-2 transition">
+                            <i data-lucide="grid" class="w-4 h-4 text-amber-700"></i> இலவச ராசிக்கட்டம்
                         </a>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-4 pt-5 border-t border-white/15">
+                    <div class="grid grid-cols-3 gap-4 pt-5 border-t border-slate-200">
                         <div>
-                            <span class="font-cinzel text-2xl font-extrabold text-amber-300">50+</span>
-                            <p class="text-xs text-emerald-100/80 font-tamil">அங்கீகரிக்கப்பட்ட ஜோதிடர்கள்</p>
+                            <span class="font-cinzel text-2xl font-extrabold text-[#0B4A41]">50+</span>
+                            <p class="text-xs text-slate-500 font-tamil">அங்கீகரிக்கப்பட்ட ஜோதிடர்கள்</p>
                         </div>
                         <div>
-                            <span class="font-cinzel text-2xl font-extrabold text-emerald-300">1,00,000+</span>
-                            <p class="text-xs text-emerald-100/80 font-tamil">மகிழ்ச்சியான பயனர்கள்</p>
+                            <span class="font-cinzel text-2xl font-extrabold text-amber-600">1,00,000+</span>
+                            <p class="text-xs text-slate-500 font-tamil">மகிழ்ச்சியான பயனர்கள்</p>
                         </div>
                         <div>
-                            <span class="font-cinzel text-2xl font-extrabold text-amber-300">4.95 ★</span>
-                            <p class="text-xs text-emerald-100/80 font-tamil">நம்பகமான மதிப்பீடு</p>
+                            <span class="font-cinzel text-2xl font-extrabold text-[#0B4A41]">4.95 ★</span>
+                            <p class="text-xs text-slate-500 font-tamil">நம்பகமான மதிப்பீடு</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Right Column: Clean White Featured Astrologer Card -->
+                <!-- Right Column: Elevated Featured Astrologer Card -->
                 <div class="lg:col-span-5">
-                    <div class="bg-white text-slate-900 rounded-3xl p-6 shadow-2xl border border-emerald-900/10">
+                    <div class="bg-white text-slate-900 rounded-3xl p-6 shadow-xl border border-slate-200">
                         <div class="flex items-center justify-between mb-4">
                             <span class="bg-amber-50 text-amber-800 text-[11px] font-bold px-3 py-1 rounded-full border border-amber-200 flex items-center gap-1.5">
-                                <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600"></i> Featured Guruji
+                                <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600"></i> Top Rated Astrologer
                             </span>
-                            <span class="inline-flex items-center gap-1.5 text-xs font-bold <?= $featOnline ? 'text-emerald-700' : 'text-slate-500' ?>">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold <?= $featOnline ? 'text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200' : 'text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full' ?>">
                                 <span class="w-2 h-2 rounded-full <?= $featOnline ? 'bg-emerald-500 pulse-online' : 'bg-slate-400' ?>"></span>
                                 <?= $featOnline ? 'Online' : ucfirst($featStatus) ?>
                             </span>
                         </div>
 
-                        <div class="flex items-center gap-4 mb-4">
-                            <img src="<?= htmlspecialchars($feat['avatar']) ?>" alt="<?= htmlspecialchars($feat['name']) ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#0B4A41]/20 flex-shrink-0">
+                        <div class="flex items-center gap-4 mb-5">
+                            <img src="<?= htmlspecialchars($feat['avatar']) ?>" onerror="this.src='assets/logo.jpg'" alt="<?= htmlspecialchars($feat['name']) ?>" class="w-20 h-20 rounded-full object-cover ring-2 ring-amber-400/70 flex-shrink-0">
                             <div class="min-w-0">
-                                <h3 class="font-bold text-base text-slate-900 font-cinzel truncate"><?= htmlspecialchars($feat['name']) ?></h3>
-                                <p class="text-xs text-emerald-800 font-semibold truncate"><?= htmlspecialchars($feat['specialities']) ?></p>
-                                <p class="text-xs text-slate-500 mt-0.5"><?= (int)$feat['experience_years'] ?> yrs exp • <?= htmlspecialchars($feat['languages']) ?></p>
+                                <h3 class="font-bold text-lg text-slate-900 font-cinzel truncate"><?= htmlspecialchars($feat['name']) ?></h3>
+                                <p class="text-xs text-[#0B4A41] font-semibold truncate"><?= htmlspecialchars($feat['specialities']) ?></p>
+                                <p class="text-xs text-slate-500 mt-0.5"><?= (int)$feat['experience_years'] ?> yrs experience • <?= htmlspecialchars($feat['languages']) ?></p>
                                 <div class="text-xs font-bold text-amber-600 mt-1">★ <?= number_format((float)$feat['rating'], 2) ?> <span class="text-slate-400 font-normal">(<?= (int)$feat['total_reviews'] ?>+ consultations)</span></div>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100">
+                        <div class="grid grid-cols-3 gap-2.5 pt-4 border-t border-slate-100">
                             <button onclick="startConsultation(<?= (int)$feat['id'] ?>, 'Chat', <?= (int)$feat['chat_rate_min'] ?>)" class="btn-emerald py-2.5 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5">
                                 <i data-lucide="message-square" class="w-4 h-4"></i>
                                 <span>Chat ₹<?= (int)$feat['chat_rate_min'] ?>/m</span>
@@ -481,6 +481,7 @@ try {
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" oninput="searchAstrologers(this.value)" placeholder="Search astrologer..." class="px-3.5 py-1.5 rounded-full text-xs bg-white border border-slate-300 text-slate-800 focus:border-[#0B4A41] focus:outline-none">
                     <button onclick="filterAstrologers('all')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-[#0B4A41] text-white transition" data-i18n="filter_all">அனைத்தும்</button>
                     <button onclick="filterAstrologers('vedic')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-[#0B4A41] transition" data-i18n="filter_vedic">வேத ஜோதிடம்</button>
                     <button onclick="filterAstrologers('kp')" class="astro-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-[#0B4A41] transition" data-i18n="filter_kp">KP முறை</button>
@@ -512,8 +513,8 @@ try {
                     <div>
                         <div class="flex items-start gap-3.5 mb-3.5">
                             <div class="relative flex-shrink-0">
-                                <img src="<?= $avatar ?>" alt="<?= $name ?>" class="w-16 h-16 rounded-2xl object-cover border border-slate-200">
-                                <span id="astro-dot-<?= $id ?>" class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full <?= $isOnline ? 'bg-emerald-500 pulse-online' : ($isBusy ? 'bg-amber-500' : 'bg-slate-400') ?> border-2 border-white"></span>
+                                <img src="<?= $avatar ?>" onerror="this.src='assets/logo.jpg'" alt="<?= $name ?>" class="w-16 h-16 rounded-full object-cover ring-2 ring-amber-400/60">
+                                <span id="astro-dot-<?= $id ?>" class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full <?= $isOnline ? 'bg-emerald-500 pulse-online' : ($isBusy ? 'bg-amber-500' : 'bg-slate-400') ?> border-2 border-white"></span>
                             </div>
 
                             <div class="flex-1 min-w-0">
@@ -640,6 +641,7 @@ try {
                         </a>
                     </div>
                     <div id="kr-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                    <div id="kr-rasi-kattam-preview" class="pt-2"></div>
                 </div>
             </div>
         </div>
@@ -1036,14 +1038,16 @@ try {
             menu.classList.toggle('hidden');
         }
 
-        // Filter Astrologers
+        // Filter & Search Astrologers
         function filterAstrologers(cat) {
             document.querySelectorAll('.astro-filter-btn').forEach(btn => {
-                btn.classList.remove('bg-astro-gold', 'text-astro-base');
-                btn.classList.add('bg-astro-surface', 'text-white/80');
+                btn.classList.remove('bg-[#0B4A41]', 'text-white', 'font-bold');
+                btn.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-200');
             });
-            event.target.classList.add('bg-astro-gold', 'text-astro-base');
-            event.target.classList.remove('bg-astro-surface', 'text-white/80');
+            if (event && event.target) {
+                event.target.classList.add('bg-[#0B4A41]', 'text-white', 'font-bold');
+                event.target.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+            }
 
             const cards = document.querySelectorAll('#astrologers-container > div');
             cards.forEach(card => {
@@ -1053,6 +1057,13 @@ try {
                     const cardCat = card.getAttribute('data-category') || '';
                     card.style.display = cardCat.includes(cat) ? 'flex' : 'none';
                 }
+            });
+        }
+
+        function searchAstrologers(q) {
+            const term = (q || '').trim().toLowerCase();
+            document.querySelectorAll('#astrologers-container > div').forEach(card => {
+                card.style.display = (!term || card.innerText.toLowerCase().includes(term)) ? 'flex' : 'none';
             });
         }
 
@@ -2167,11 +2178,30 @@ try {
                     document.getElementById('kr-pdf-link').href = k.external_pdf_url || relReportUrl;
 
                     document.getElementById('kr-summary-grid').innerHTML = `
-                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">லக்னம் (Lagna)</span><b class="text-astro-gold text-sm">${s.lagna}</b></div>
-                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">ராசி (Moon Sign)</span><b class="text-astro-gold text-sm">${s.rasi}</b></div>
-                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">நட்சத்திரம் (Nakshatra)</span><b class="text-astro-emeraldLight text-sm">${s.nakshatra} (பாதம் ${s.pada})</b></div>
-                        <div class="p-3 rounded-xl bg-astro-surface border border-astro-emerald/30"><span class="text-white/50 block text-[10px]">நடப்பு தசை & தோஷம்</span><b class="text-white text-xs">${s.current_dasha}</b><span class="block text-[10px] text-amber-300 mt-0.5">${d.manglik_text}</span></div>
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="text-slate-500 block text-[10px]">லக்னம் (Lagna)</span><b class="text-[#0B4A41] text-sm">${s.lagna}</b></div>
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="text-slate-500 block text-[10px]">ராசி (Moon Sign)</span><b class="text-amber-800 text-sm">${s.rasi}</b></div>
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="text-slate-500 block text-[10px]">நட்சத்திரம் (Nakshatra)</span><b class="text-[#0B4A41] text-sm">${s.nakshatra} (பாதம் ${s.pada})</b></div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="text-slate-500 block text-[10px]">நடப்பு தசை &amp; தோஷம்</span><b class="text-slate-900 text-xs">${s.current_dasha}</b><span class="block text-[10px] text-amber-700 mt-0.5">${d.manglik_text}</span></div>
                     `;
+                    try {
+                        const fullRes = await fetch(getApiEndpoint('/charts/full'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ date: payload.dob, time: payload.tob, lat: 13.0827, lng: 80.2707, timezone: 5.5, ayanamsa: 'Lahiri' })
+                        });
+                        const fj = await fullRes.json();
+                        if (fj.planets) {
+                            const tb = fj.tharabalam || {};
+                            const hr = fj.horai || {};
+                            document.getElementById('kr-rasi-kattam-preview').innerHTML = `
+                                <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-800 flex flex-wrap gap-4 justify-between items-center">
+                                    <span><b>தாரபலம்:</b> ${tb.nameTa || tb.nameEn || '-'} (${tb.status || ''})</span>
+                                    <span><b>ஹோரை:</b> ${hr.lordTa || hr.lordEn || '-'} (${hr.startTime || ''}–${hr.endTime || ''})</span>
+                                    <a href="kundli_chart.php?date=${encodeURIComponent(payload.dob)}&time=${encodeURIComponent(payload.tob)}" class="bg-[#0B4A41] text-white px-3 py-1.5 rounded-lg font-bold">View White 4x4 Rasi &amp; Navamsa Kattam &rarr;</a>
+                                </div>
+                            `;
+                        }
+                    } catch (_) {}
                     document.getElementById('web-kundali-result').classList.remove('hidden');
                     if (window.lucide) lucide.createIcons();
                 } else {
