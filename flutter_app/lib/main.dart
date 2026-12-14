@@ -3017,8 +3017,57 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
   final TextEditingController _lngCtrl = TextEditingController(text: '80.2707');
   String _ayanamsa = 'Lahiri';
   late String _lang;
+  int _activeTab = 0;
   bool _loading = true;
   Map<String, dynamic>? _chartData;
+
+  String _pick(Map m, String base, [String fallback = '-']) {
+    if (_lang == 'ta' && (m['${base}Ta']?.toString().isNotEmpty ?? false)) return m['${base}Ta'].toString();
+    if (_lang == 'hi' && (m['${base}Hi']?.toString().isNotEmpty ?? false)) return m['${base}Hi'].toString();
+    return (m[base]?.toString().isNotEmpty ?? false) ? m[base].toString() : fallback;
+  }
+
+  Widget _buildTabChip(int idx, String label) {
+    final active = _activeTab == idx;
+    return GestureDetector(
+      onTap: () => setState(() => _activeTab = idx),
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF0B4A41) : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: active ? const Color(0xFF0B4A41) : const Color(0xFFCBD5E1)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active ? Colors.white : const Color(0xFF334155),
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _kvRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 132,
+            child: Text(label, style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.w600)),
+          ),
+          Expanded(
+            child: Text(value, style: const TextStyle(color: Color(0xFF0F172A), fontSize: 11.5, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
 
   static const Map<String, List<String>> _signsByLang = {
     'ta': ['மேஷம்', 'ரிஷபம்', 'மிதுனம்', 'கடகம்', 'சிம்மம்', 'கன்னி', 'துலாம்', 'விருச்சிகம்', 'தனுசு', 'மகரம்', 'கும்பம்', 'மீனம்'],
@@ -3361,20 +3410,31 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                   else if (_chartData == null)
                     const Center(child: Text('Unable to load Rasi Kattam. Tap retry.', style: TextStyle(color: Colors.redAccent)))
                   else ...[
-                    _buildSouthIndianGrid(
-                      rasiCenterTitle,
-                      '${meta['date'] ?? ''} ${meta['time'] ?? ''}\n${meta['ayanamsaType'] ?? 'Lahiri'} (${meta['ayanamsaDeg'] ?? ''}°)',
-                      planets,
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildTabChip(0, _lang == 'ta' ? 'ராசி & நவாம்சம்' : (_lang == 'hi' ? 'राशि एवं नवांश' : 'Rasi & D9')),
+                          _buildTabChip(1, _lang == 'ta' ? 'தாரபலம் & ஹோரை' : (_lang == 'hi' ? 'ताराबल एवं होरा' : 'Tharabalam & Horai')),
+                          _buildTabChip(2, _lang == 'ta' ? 'பஞ்சாங்கம் & கிழமை' : (_lang == 'hi' ? 'पंचांग एवं वार' : 'Panchangam & Weekday')),
+                          _buildTabChip(3, _lang == 'ta' ? 'கிரக நிலை & தசா' : (_lang == 'hi' ? 'ग्रह एवं दशा' : 'Planets & Dasha')),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    _buildSouthIndianGrid(
-                      d9CenterTitle,
-                      'D9 Divisional\n${meta['ayanamsaType'] ?? 'Lahiri'}',
-                      d9Planets,
-                    ),
-                    const SizedBox(height: 14),
-                    // Tharabalam & Horai Card (தாரபலம் & ஹோரை)
-                    if (tharabalam.isNotEmpty || horai.isNotEmpty)
+                    const SizedBox(height: 12),
+                    if (_activeTab == 0) ...[
+                      _buildSouthIndianGrid(
+                        rasiCenterTitle,
+                        '${meta['date'] ?? ''} ${meta['time'] ?? ''}\n${meta['ayanamsaType'] ?? 'Lahiri'} (${meta['ayanamsaDeg'] ?? ''}°)',
+                        planets,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildSouthIndianGrid(
+                        d9CenterTitle,
+                        'D9 Divisional\n${meta['ayanamsaType'] ?? 'Lahiri'}',
+                        d9Planets,
+                      ),
+                    ] else if (_activeTab == 1) ...[
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
@@ -3386,151 +3446,143 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              _lang == 'ta'
-                                  ? 'தாரபலம் & ஹோரை'
-                                  : (_lang == 'hi' ? 'ताराबल एवं होरा' : 'Tharabalam & Horai'),
-                              style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            if (tharabalam.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${_lang == 'ta' ? 'தாரபலம்' : (_lang == 'hi' ? 'ताराबल' : 'Tharabalam')}: '
-                                      '${_lang == 'ta' ? (tharabalam['nameTa'] ?? '') : (_lang == 'hi' ? (tharabalam['nameHi'] ?? '') : (tharabalam['nameEn'] ?? ''))}'
-                                      ' (${tharabalam['birthNakshatraTa'] ?? tharabalam['birthNakshatra'] ?? ''} → ${tharabalam['todayNakshatraTa'] ?? tharabalam['todayNakshatra'] ?? ''})',
-                                      style: const TextStyle(color: Color(0xFF1F2937), fontSize: 11, fontWeight: FontWeight.w600),
-                                    ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _lang == 'ta' ? 'தாரபலம் (Tharabalam)' : (_lang == 'hi' ? 'ताराबल (Tharabalam)' : 'Tharabalam'),
+                                    style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13.5),
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: (tharabalam['isFavorable'] == true) ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      '${tharabalam['status'] ?? ''}',
-                                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                                    ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: (tharabalam['isFavorable'] == true) ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                ],
-                              ),
-                            ],
-                            if (horai.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                '${_lang == 'ta' ? 'தற்போதைய ஹோரை' : (_lang == 'hi' ? 'वर्तमान होरा' : 'Current Horai')}: '
-                                '${_lang == 'ta' ? (horai['lordTa'] ?? '') : (_lang == 'hi' ? (horai['lordHi'] ?? '') : (horai['lordEn'] ?? ''))}'
-                                ' (${horai['startTime'] ?? ''} – ${horai['endTime'] ?? ''}) • ${horai['nature'] ?? ''}',
-                                style: const TextStyle(color: Color(0xFFB45309), fontSize: 11, fontWeight: FontWeight.bold),
-                              ),
-                              if (horai['upcoming'] is List && (horai['upcoming'] as List).isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: (horai['upcoming'] as List).map((uRaw) {
-                                    final u = uRaw as Map;
-                                    final uName = _lang == 'ta'
-                                        ? (u['lordTa'] ?? u['lord'])
-                                        : (_lang == 'hi' ? (u['lordHi'] ?? u['lord']) : (u['lordEn'] ?? u['lord']));
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: const Color(0xFFD1D5DB)),
-                                      ),
-                                      child: Text(
-                                        '$uName (${u['slot'] ?? ''})',
-                                        style: const TextStyle(color: Color(0xFF374151), fontSize: 9.5, fontWeight: FontWeight.w600),
-                                      ),
-                                    );
-                                  }).toList(),
+                                  child: Text(
+                                    _pick(tharabalam, 'status'),
+                                    style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
+                                  ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 8),
+                            _kvRow(
+                              _lang == 'ta' ? 'ஜென்ம நட்சத்திரம்' : (_lang == 'hi' ? 'जन्म नक्षत्र' : 'Birth Nakshatra'),
+                              _pick(tharabalam, 'birthNakshatra'),
+                            ),
+                            _kvRow(
+                              _lang == 'ta' ? 'இன்றைய நட்சத்திரம்' : (_lang == 'hi' ? 'आज का नक्षत्र' : 'Today Nakshatra'),
+                              _pick(tharabalam, 'todayNakshatra'),
+                            ),
+                            _kvRow(
+                              _lang == 'ta' ? 'தாரை (#${tharabalam['taraNumber'] ?? ''})' : (_lang == 'hi' ? 'तारा (#${tharabalam['taraNumber'] ?? ''})' : 'Tara (#${tharabalam['taraNumber'] ?? ''})'),
+                              _lang == 'ta' ? '${tharabalam['nameTa'] ?? '-'}' : (_lang == 'hi' ? '${tharabalam['nameHi'] ?? '-'}' : '${tharabalam['nameEn'] ?? '-'}'),
+                            ),
+                            if (_pick(tharabalam, 'meaning', '').isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(_pick(tharabalam, 'meaning', ''), style: const TextStyle(color: Color(0xFF334155), fontSize: 11)),
                             ],
                           ],
                         ),
                       ),
-                    const SizedBox(height: 14),
-                    // Panchanga & Current Dasha Card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_lang == 'ta' ? 'பஞ்சாங்கம் & தசா விவரம்' : (_lang == 'hi' ? 'पंचांग एवं दशा' : 'Panchanga & Dasha'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
-                          const SizedBox(height: 6),
-                          Text('Tithi: ${panchanga['tithi'] ?? '-'} • Yoga: ${panchanga['yoga'] ?? '-'} • Karana: ${panchanga['karana'] ?? '-'}', style: const TextStyle(color: Color(0xFF1F2937), fontSize: 11)),
-                          const SizedBox(height: 4),
-                          Text('Nakshatra: ${_lang == 'ta' ? (panchanga['nakshatraTa'] ?? panchanga['nakshatra'] ?? '-') : (panchanga['nakshatra'] ?? '-')} (Pada ${panchanga['nakshatraPada'] ?? 1})', style: const TextStyle(color: Color(0xFF374151), fontSize: 11)),
-                          const SizedBox(height: 4),
-                          Text('Current Mahadasha: ${dasha['currentMahadasha'] ?? '-'} • Birth Balance: ${dasha['birthBalanceYears'] ?? '-'} yrs', style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    // Full Planetary Degrees + KP Lords Table
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_lang == 'ta' ? 'கிரக நிலைகள் & டிகிரி விவரம்' : (_lang == 'hi' ? 'ग्रह स्थिति एवं डिग्री' : 'Planetary Degrees & KP Sub-Lords'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
-                          const SizedBox(height: 8),
-                          ...planets.map((raw) {
-                            final p = raw as Map;
-                            final pName = (p['name'] ?? '').toString();
-                            final isRetro = p['isRetrograde'] == true;
-                            final isComb = p['isCombust'] == true;
-                            final signText = _lang == 'ta'
-                                ? (p['signNameTa'] ?? p['signName'])
-                                : (_lang == 'hi' ? (p['signNameHi'] ?? p['signName']) : p['signName']);
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 78,
-                                    child: Text(
-                                      '$pName${isRetro ? ' *' : ''}',
-                                      style: TextStyle(color: _planetColors[pName] ?? const Color(0xFF111827), fontWeight: FontWeight.bold, fontSize: 11),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      '$signText ${p['degreeFormatted']} • H${p['house']}',
-                                      style: const TextStyle(color: Color(0xFF374151), fontSize: 11),
-                                    ),
-                                  ),
-                                  Text(
-                                    '${p['starLord']}/${p['subLord']}${isComb ? ' ^' : ''}',
-                                    style: const TextStyle(color: Color(0xFFB45309), fontSize: 10, fontWeight: FontWeight.w600),
-                                  ),
-                                ],
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFFDF7),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFDE68A)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _lang == 'ta' ? 'ஹோரை நேரம் (Horai)' : (_lang == 'hi' ? 'होरा समय (Horai)' : 'Planetary Horai'),
+                              style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 13.5),
+                            ),
+                            const SizedBox(height: 8),
+                            _kvRow(
+                              _lang == 'ta' ? 'தற்போதைய ஹோரை' : (_lang == 'hi' ? 'वर्तमान होरा' : 'Current Horai'),
+                              '${_lang == 'ta' ? (horai['lordTa'] ?? '') : (_lang == 'hi' ? (horai['lordHi'] ?? '') : (horai['lordEn'] ?? ''))} (${horai['startTime'] ?? ''}–${horai['endTime'] ?? ''})',
+                            ),
+                            _kvRow(
+                              _lang == 'ta' ? 'தன்மை' : (_lang == 'hi' ? 'प्रभाव' : 'Nature'),
+                              _pick(horai, 'nature'),
+                            ),
+                            _kvRow(
+                              _lang == 'ta' ? 'அடுத்த ஹோரை' : (_lang == 'hi' ? 'अगली होरा' : 'Next Horai'),
+                              _pick(horai, 'nextLord'),
+                            ),
+                            if (_pick(horai, 'good', '').isNotEmpty)
+                              _kvRow(
+                                _lang == 'ta' ? 'உகந்த காரியங்கள்' : (_lang == 'hi' ? 'उपयुक्त कार्य' : 'Good For'),
+                                _pick(horai, 'good', ''),
                               ),
-                            );
-                          }),
-                        ],
+                            if (horai['upcoming'] is List && (horai['upcoming'] as List).isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: (horai['upcoming'] as List).map((uRaw) {
+                                  final u = uRaw as Map;
+                                  final uName = _lang == 'ta'
+                                      ? (u['lordTa'] ?? u['lord'])
+                                      : (_lang == 'hi' ? (u['lordHi'] ?? u['lord']) : (u['lordEn'] ?? u['lord']));
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: const Color(0xFFFCD34D)),
+                                    ),
+                                    child: Text(
+                                      '$uName (${u['slot'] ?? ''})',
+                                      style: const TextStyle(color: Color(0xFF1F2937), fontSize: 10, fontWeight: FontWeight.w600),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                    if (mahadashas.isNotEmpty) ...[
-                      const SizedBox(height: 14),
+                    ] else if (_activeTab == 2) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _lang == 'ta' ? 'பஞ்சாங்கம் & கிழமை விவரம்' : (_lang == 'hi' ? 'पंचांग एवं वार विवरण' : 'Panchangam & Weekday'),
+                              style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13.5),
+                            ),
+                            const SizedBox(height: 8),
+                            _kvRow(_lang == 'ta' ? 'கிழமை (வாரம்)' : (_lang == 'hi' ? 'वार (दिन)' : 'Weekday'), _pick(panchanga, 'weekday')),
+                            _kvRow(_lang == 'ta' ? 'நாள் அதிபதி' : (_lang == 'hi' ? 'वार स्वामी' : 'Day Lord'), _pick(panchanga, 'weekdayLord')),
+                            _kvRow(_lang == 'ta' ? 'திதி' : (_lang == 'hi' ? 'तिथि' : 'Tithi'), _pick(panchanga, 'tithi')),
+                            _kvRow(
+                              _lang == 'ta' ? 'நட்சத்திரம் (பாதம்)' : (_lang == 'hi' ? 'नक्षत्र (पद)' : 'Nakshatra (Pada)'),
+                              '${_pick(panchanga, 'nakshatra')} (${panchanga['nakshatraPada'] ?? 1})',
+                            ),
+                            _kvRow(_lang == 'ta' ? 'யோகம்' : (_lang == 'hi' ? 'योग' : 'Yoga'), _pick(panchanga, 'yoga')),
+                            _kvRow(_lang == 'ta' ? 'கரணம்' : (_lang == 'hi' ? 'करण' : 'Karana'), _pick(panchanga, 'karana')),
+                            _kvRow(
+                              _lang == 'ta' ? 'நடப்பு மகாதசை' : (_lang == 'hi' ? 'वर्तमान महादशा' : 'Current Mahadasha'),
+                              '${_pick(dasha, 'currentMahadasha')} (${dasha['birthBalanceYears'] ?? '-'} ${_lang == 'ta' ? 'ஆண்டுகள்' : (_lang == 'hi' ? 'वर्ष' : 'yrs')})',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
@@ -3542,30 +3594,81 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_lang == 'ta' ? 'விம்ஷோத்தரி தசா' : (_lang == 'hi' ? 'विंशोत्तरी दशा' : 'Vimshottari Mahadasha'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: mahadashas.map((dRaw) {
-                                final d = dRaw as Map;
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFD1D5DB)),
-                                  ),
-                                  child: Text(
-                                    '${d['lord']} (${d['startYear']}–${d['endYear']})',
-                                    style: const TextStyle(color: Color(0xFF1F2937), fontSize: 10, fontWeight: FontWeight.w600),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
+                            Text(_lang == 'ta' ? 'கிரக நிலைகள் & டிகிரி விவரம்' : (_lang == 'hi' ? 'ग्रह स्थिति एवं डिग्री' : 'Planetary Degrees & KP Sub-Lords'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
+                            const SizedBox(height: 8),
+                            ...planets.map((raw) {
+                              final p = raw as Map;
+                              final pKey = (p['name'] ?? '').toString();
+                              final pDisplay = _pick(p, 'name', pKey);
+                              final isRetro = p['isRetrograde'] == true;
+                              final isComb = p['isCombust'] == true;
+                              final signText = _pick(p, 'signName', pKey);
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 82,
+                                      child: Text(
+                                        '$pDisplay${isRetro ? ' *' : ''}',
+                                        style: TextStyle(color: _planetColors[pKey] ?? const Color(0xFF111827), fontWeight: FontWeight.bold, fontSize: 11),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        '$signText ${p['degreeFormatted']} • H${p['house']}',
+                                        style: const TextStyle(color: Color(0xFF374151), fontSize: 11),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${_pick(p, 'starLord')}/${_pick(p, 'subLord')}${isComb ? ' ^' : ''}',
+                                      style: const TextStyle(color: Color(0xFFB45309), fontSize: 10, fontWeight: FontWeight.w600),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
                           ],
                         ),
                       ),
+                      if (mahadashas.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF9FAFB),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(_lang == 'ta' ? 'விம்ஷோத்தரி தசா' : (_lang == 'hi' ? 'विंशोत्तरी दशा' : 'Vimshottari Mahadasha'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: mahadashas.map((dRaw) {
+                                  final d = dRaw as Map;
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: const Color(0xFFD1D5DB)),
+                                    ),
+                                    child: Text(
+                                      '${_pick(d, 'lord')} (${d['startYear']}–${d['endYear']})',
+                                      style: const TextStyle(color: Color(0xFF1F2937), fontSize: 10, fontWeight: FontWeight.w600),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ],
                 ],

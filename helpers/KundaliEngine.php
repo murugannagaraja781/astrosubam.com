@@ -554,8 +554,14 @@ class KundaliEngine {
             $isExalted = isset($exaltedSigns[$pName]) && $exaltedSigns[$pName] === $signIdx;
             $isDebilitated = isset($debilitatedSigns[$pName]) && $debilitatedSigns[$pName] === $signIdx;
 
+            $pLabelKey = ($pName === 'Ascendant') ? 'Lagna' : $pName;
+            $starLordName = self::NAKSHATRAS[$nakIdx]['lord'];
+            $subLordName = self::computeKpSubLord($lon);
+
             $planets[] = [
                 'name'            => $pName,
+                'nameTa'          => self::PLANET_LABELS[$pLabelKey]['ta'] ?? $pName,
+                'nameHi'          => self::PLANET_LABELS[$pLabelKey]['hi'] ?? $pName,
                 'longitude'       => round($lon, 4),
                 'degreeInSign'    => round($degInSign, 4),
                 'degreeFormatted' => self::formatDms($degInSign),
@@ -569,8 +575,12 @@ class KundaliEngine {
                 'nakshatraHi'     => self::NAKSHATRAS[$nakIdx]['hi'],
                 'nakshatraPada'   => $nakPada,
                 'signLord'        => self::RASIS[$signIdx]['lord'],
-                'starLord'        => self::NAKSHATRAS[$nakIdx]['lord'],
-                'subLord'         => self::computeKpSubLord($lon),
+                'starLord'        => $starLordName,
+                'starLordTa'      => self::PLANET_LABELS[$starLordName]['ta'] ?? $starLordName,
+                'starLordHi'      => self::PLANET_LABELS[$starLordName]['hi'] ?? $starLordName,
+                'subLord'         => $subLordName,
+                'subLordTa'       => self::PLANET_LABELS[$subLordName]['ta'] ?? $subLordName,
+                'subLordHi'       => self::PLANET_LABELS[$subLordName]['hi'] ?? $subLordName,
                 'isRetrograde'    => $isRetro,
                 'isCombust'       => $isCombust,
                 'isExalted'       => $isExalted,
@@ -598,28 +608,106 @@ class KundaliEngine {
             ];
         }
 
-        // Panchanga
+        // Panchanga + Kilamai (Weekday)
         $tithiAngle = self::normDeg($moonLon - $sunLon);
         $tithiNum = (int)floor($tithiAngle / 12.0) + 1;
         $tithiNames = [
-            'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami', 'Ashtami',
-            'Navami', 'Dashami', 'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Purnima / Amavasya',
+            ['en' => 'Pratipada', 'ta' => 'பிரதமை', 'hi' => 'प्रतिपदा'],
+            ['en' => 'Dwitiya', 'ta' => 'துவிதியை', 'hi' => 'द्वितीया'],
+            ['en' => 'Tritiya', 'ta' => 'திருதியை', 'hi' => 'तृतीया'],
+            ['en' => 'Chaturthi', 'ta' => 'சதுர்த்தி', 'hi' => 'चतुर्थी'],
+            ['en' => 'Panchami', 'ta' => 'பஞ்சமி', 'hi' => 'पंचमी'],
+            ['en' => 'Shashthi', 'ta' => 'சஷ்டி', 'hi' => 'षष्ठी'],
+            ['en' => 'Saptami', 'ta' => 'சப்தமி', 'hi' => 'सप्तमी'],
+            ['en' => 'Ashtami', 'ta' => 'அஷ்டமி', 'hi' => 'अष्टमी'],
+            ['en' => 'Navami', 'ta' => 'நவமி', 'hi' => 'नवमी'],
+            ['en' => 'Dashami', 'ta' => 'தசமி', 'hi' => 'दशमी'],
+            ['en' => 'Ekadashi', 'ta' => 'ஏகாதசி', 'hi' => 'एकादशी'],
+            ['en' => 'Dwadashi', 'ta' => 'துவாதசி', 'hi' => 'द्वादशी'],
+            ['en' => 'Trayodashi', 'ta' => 'திரயோதசி', 'hi' => 'त्रयोदशी'],
+            ['en' => 'Chaturdashi', 'ta' => 'சதுர்தசி', 'hi' => 'चतुर्दशी'],
+            ['en' => 'Purnima / Amavasya', 'ta' => 'பௌர்ணமி / அமாவாசை', 'hi' => 'पूर्णिमा / अमावस्या'],
         ];
         $paksha = ($tithiNum <= 15) ? 'Shukla' : 'Krishna';
-        $tithiName = $paksha . ' ' . $tithiNames[($tithiNum - 1) % 15];
+        $pakshaTa = ($tithiNum <= 15) ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்';
+        $pakshaHi = ($tithiNum <= 15) ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
+        $tIdx = ($tithiNum - 1) % 15;
+        if ($tithiNum === 15) {
+            $tithiName = 'Shukla Purnima';
+            $tithiNameTa = 'பௌர்ணமி';
+            $tithiNameHi = 'पूर्णिमा';
+        } elseif ($tithiNum === 30) {
+            $tithiName = 'Krishna Amavasya';
+            $tithiNameTa = 'அமாவாசை';
+            $tithiNameHi = 'अमावस्या';
+        } else {
+            $tithiName = $paksha . ' ' . $tithiNames[$tIdx]['en'];
+            $tithiNameTa = $pakshaTa . ' ' . $tithiNames[$tIdx]['ta'];
+            $tithiNameHi = $pakshaHi . ' ' . $tithiNames[$tIdx]['hi'];
+        }
 
         $yogaNames = [
-            'Vishkambha', 'Priti', 'Ayushman', 'Saubhagya', 'Shobhana', 'Atiganda', 'Sukarma', 'Dhriti', 'Shoola',
-            'Ganda', 'Vriddhi', 'Dhruva', 'Vyaghata', 'Harshana', 'Vajra', 'Siddhi', 'Vyatipata', 'Variyan',
-            'Parigha', 'Shiva', 'Siddha', 'Sadhya', 'Shubha', 'Shukla', 'Brahma', 'Indra', 'Vaidhriti',
+            ['en' => 'Vishkambha', 'ta' => 'விஷ்கம்பம்', 'hi' => 'विष्कम्भ'],
+            ['en' => 'Priti', 'ta' => 'பிரீதி', 'hi' => 'प्रीति'],
+            ['en' => 'Ayushman', 'ta' => 'ஆயுஷ்மான்', 'hi' => 'आयुष्मान'],
+            ['en' => 'Saubhagya', 'ta' => 'சௌபாக்கியம்', 'hi' => 'सौभाग्य'],
+            ['en' => 'Shobhana', 'ta' => 'சோபனம்', 'hi' => 'शोभन'],
+            ['en' => 'Atiganda', 'ta' => 'அதிகண்டம்', 'hi' => 'अतिगण्ड'],
+            ['en' => 'Sukarma', 'ta' => 'சுகர்மம்', 'hi' => 'सुकर्मा'],
+            ['en' => 'Dhriti', 'ta' => 'திருதி', 'hi' => 'धृति'],
+            ['en' => 'Shoola', 'ta' => 'சூலம்', 'hi' => 'शूल'],
+            ['en' => 'Ganda', 'ta' => 'கண்டம்', 'hi' => 'गण्ड'],
+            ['en' => 'Vriddhi', 'ta' => 'விருத்தி', 'hi' => 'वृद्धि'],
+            ['en' => 'Dhruva', 'ta' => 'துருவம்', 'hi' => 'ध्रुव'],
+            ['en' => 'Vyaghata', 'ta' => 'வியாகாதம்', 'hi' => 'व्याघात'],
+            ['en' => 'Harshana', 'ta' => 'ஹர்ஷணம்', 'hi' => 'हर्षण'],
+            ['en' => 'Vajra', 'ta' => 'வஜ்ரம்', 'hi' => 'वज्र'],
+            ['en' => 'Siddhi', 'ta' => 'சித்தி', 'hi' => 'सिद्धि'],
+            ['en' => 'Vyatipata', 'ta' => 'வியதீபாதம்', 'hi' => 'व्यतीपात'],
+            ['en' => 'Variyan', 'ta' => 'வாரியான்', 'hi' => 'वरीयान'],
+            ['en' => 'Parigha', 'ta' => 'பரிகம்', 'hi' => 'परिघ'],
+            ['en' => 'Shiva', 'ta' => 'சிவம்', 'hi' => 'शिव'],
+            ['en' => 'Siddha', 'ta' => 'சித்தம்', 'hi' => 'सिद्ध'],
+            ['en' => 'Sadhya', 'ta' => 'சாத்தியம்', 'hi' => 'साध्य'],
+            ['en' => 'Shubha', 'ta' => 'சுபம்', 'hi' => 'शुभ'],
+            ['en' => 'Shukla', 'ta' => 'சுக்லம்', 'hi' => 'शुक्ल'],
+            ['en' => 'Brahma', 'ta' => 'பிரம்மம்', 'hi' => 'ब्रह्म'],
+            ['en' => 'Indra', 'ta' => 'இந்திரம்', 'hi' => 'इन्द्र'],
+            ['en' => 'Vaidhriti', 'ta' => 'வைதிருதி', 'hi' => 'वैधृति'],
         ];
         $yogaIdx = (int)floor(self::normDeg($sunLon + $moonLon) / $nakSpan) % 27;
 
-        $karanaNames = ['Bava', 'Balava', 'Kaulava', 'Taitila', 'Garaja', 'Vanija', 'Vishti', 'Shakuni', 'Chatushpada', 'Naga', 'Kimstughna'];
+        $karanaNames = [
+            ['en' => 'Bava', 'ta' => 'பவம்', 'hi' => 'बव'],
+            ['en' => 'Balava', 'ta' => 'பாலவம்', 'hi' => 'बालव'],
+            ['en' => 'Kaulava', 'ta' => 'கௌலவம்', 'hi' => 'कौलव'],
+            ['en' => 'Taitila', 'ta' => 'தைதுலம்', 'hi' => 'तैतिल'],
+            ['en' => 'Garaja', 'ta' => 'கரசை', 'hi' => 'गरज'],
+            ['en' => 'Vanija', 'ta' => 'வணிசை', 'hi' => 'वणिज'],
+            ['en' => 'Vishti', 'ta' => 'பத்திரை (விஷ்டி)', 'hi' => 'विष्टि (भद्रा)'],
+            ['en' => 'Shakuni', 'ta' => 'சகுனி', 'hi' => 'शकुनि'],
+            ['en' => 'Chatushpada', 'ta' => 'சதுஷ்பாதம்', 'hi' => 'चतुष्पाद'],
+            ['en' => 'Naga', 'ta' => 'நாகவம்', 'hi' => 'नाग'],
+            ['en' => 'Kimstughna', 'ta' => 'கிம்ஸ்துக்னம்', 'hi' => 'किंस्तुघ्न'],
+        ];
         $karanaIdx = (int)floor($tithiAngle / 6.0);
-        if ($karanaIdx === 0) $karanaName = 'Kimstughna';
-        elseif ($karanaIdx >= 57) $karanaName = $karanaNames[7 + ($karanaIdx - 57)];
-        else $karanaName = $karanaNames[($karanaIdx - 1) % 7];
+        if ($karanaIdx === 0) $kSlot = 10;
+        elseif ($karanaIdx >= 57) $kSlot = min(10, 7 + ($karanaIdx - 57));
+        else $kSlot = ($karanaIdx - 1) % 7;
+        $karanaEntry = $karanaNames[$kSlot];
+
+        $birthLocalTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min));
+        $birthWeekdayIdx = (int)gmdate('w', $birthLocalTs);
+        $weekdayMap = [
+            0 => ['en' => 'Sunday',    'ta' => 'ஞாயிறு',   'hi' => 'रविवार',    'lord' => 'Sun'],
+            1 => ['en' => 'Monday',    'ta' => 'திங்கள்',   'hi' => 'सोमवार',    'lord' => 'Moon'],
+            2 => ['en' => 'Tuesday',   'ta' => 'செவ்வாய்',  'hi' => 'मंगलवार',   'lord' => 'Mars'],
+            3 => ['en' => 'Wednesday', 'ta' => 'புதன்',     'hi' => 'बुधवार',    'lord' => 'Mercury'],
+            4 => ['en' => 'Thursday',  'ta' => 'வியாழன்',   'hi' => 'गुरुवार',   'lord' => 'Jupiter'],
+            5 => ['en' => 'Friday',    'ta' => 'வெள்ளி',    'hi' => 'शुक्रवार',  'lord' => 'Venus'],
+            6 => ['en' => 'Saturday',  'ta' => 'சனி',       'hi' => 'शनिवार',    'lord' => 'Saturn'],
+        ];
+        $birthWeekday = $weekdayMap[$birthWeekdayIdx] ?? $weekdayMap[0];
 
         $moonNakIdx = (int)floor($moonLon / $nakSpan) % 27;
         $moonOffset = fmod($moonLon, $nakSpan);
@@ -646,6 +734,8 @@ class KundaliEngine {
             }
             $mahadashas[] = [
                 'lord'      => $lord,
+                'lordTa'    => self::PLANET_LABELS[$lord]['ta'] ?? $lord,
+                'lordHi'    => self::PLANET_LABELS[$lord]['hi'] ?? $lord,
                 'years'     => $dur,
                 'startYear' => $sYr,
                 'endYear'   => $eYr,
@@ -669,15 +759,69 @@ class KundaliEngine {
         $taraDist = (($todayMoonNakIdx - $moonNakIdx + 27) % 27) + 1;
         $taraNum = (($taraDist - 1) % 9) + 1;
         $taraDefs = [
-            1 => ['ta' => 'ஜென்ம தாரை', 'en' => 'Janma Tara', 'hi' => 'जन्म तारा', 'status' => 'Caution', 'ok' => true],
-            2 => ['ta' => 'சம்பத் தாரை', 'en' => 'Sampat Tara', 'hi' => 'संपत तारा', 'status' => 'Good', 'ok' => true],
-            3 => ['ta' => 'விபத் தாரை', 'en' => 'Vipat Tara', 'hi' => 'विपत तारा', 'status' => 'Avoid', 'ok' => false],
-            4 => ['ta' => 'க்ஷேம தாரை', 'en' => 'Kshema Tara', 'hi' => 'क्षेम तारा', 'status' => 'Good', 'ok' => true],
-            5 => ['ta' => 'பிரத்யக் தாரை', 'en' => 'Pratyak Tara', 'hi' => 'प्रत्यक तारा', 'status' => 'Avoid', 'ok' => false],
-            6 => ['ta' => 'சாதக தாரை', 'en' => 'Sadhaka Tara', 'hi' => 'साधक तारा', 'status' => 'Good', 'ok' => true],
-            7 => ['ta' => 'வத தாரை', 'en' => 'Vadha Tara', 'hi' => 'वध तारा', 'status' => 'Avoid', 'ok' => false],
-            8 => ['ta' => 'மைத்ர தாரை', 'en' => 'Maitra Tara', 'hi' => 'मैत्र तारा', 'status' => 'Good', 'ok' => true],
-            9 => ['ta' => 'பரம மைத்ர தாரை', 'en' => 'Parama Maitra Tara', 'hi' => 'परम मैत्र तारा', 'status' => 'Good', 'ok' => true],
+            1 => [
+                'ta' => 'ஜென்ம தாரை', 'en' => 'Janma Tara', 'hi' => 'जन्म तारा',
+                'status' => 'Caution', 'statusTa' => 'எச்சரிக்கை', 'statusHi' => 'सावधानी', 'ok' => true,
+                'meaningTa' => 'மத்திம பலன் — சுப காரியங்களில் நிதானம் தேவை.',
+                'meaningEn' => 'Moderate energy — proceed calmly on major decisions.',
+                'meaningHi' => 'मध्यम फल — महत्वपूर्ण कार्यों में धैर्य रखें।',
+            ],
+            2 => [
+                'ta' => 'சம்பத் தாரை', 'en' => 'Sampat Tara', 'hi' => 'संपत तारा',
+                'status' => 'Good', 'statusTa' => 'மிக நல்லது', 'statusHi' => 'अति शुभ', 'ok' => true,
+                'meaningTa' => 'செல்வம், தொழில், பணவரவு மற்றும் புதிய முயற்சிகளுக்கு சிறந்தது.',
+                'meaningEn' => 'Auspicious for wealth, business, and new beginnings.',
+                'meaningHi' => 'धन, व्यापार और नए कार्यों के लिए अत्यंत शुभ।',
+            ],
+            3 => [
+                'ta' => 'விபத் தாரை', 'en' => 'Vipat Tara', 'hi' => 'विपत तारा',
+                'status' => 'Avoid', 'statusTa' => 'தவிர்க்கவும்', 'statusHi' => 'वर्ज्य', 'ok' => false,
+                'meaningTa' => 'தடைகள் ஏற்படலாம் — புதிய ஒப்பந்தங்கள், பயணங்களைத் தவிர்க்கவும்.',
+                'meaningEn' => 'Obstacles possible — avoid risky travel or major contracts.',
+                'meaningHi' => 'बाधाओं की संभावना — बड़े निर्णय और यात्रा टालें।',
+            ],
+            4 => [
+                'ta' => 'க்ஷேம தாரை', 'en' => 'Kshema Tara', 'hi' => 'क्षेम तारा',
+                'status' => 'Good', 'statusTa' => 'நல்லது', 'statusHi' => 'शुभ', 'ok' => true,
+                'meaningTa' => 'மன அமைதி, ஆரோக்கியம் மற்றும் குடும்ப நலனுக்கு மிகவும் நல்லது.',
+                'meaningEn' => 'Brings peace, health, stability, and family well-being.',
+                'meaningHi' => 'शांति, स्वास्थ्य और पारिवारिक सुख के लिए शुभ।',
+            ],
+            5 => [
+                'ta' => 'பிரத்யக் தாரை', 'en' => 'Pratyak Tara', 'hi' => 'प्रत्यक तारा',
+                'status' => 'Avoid', 'statusTa' => 'தவிர்க்கவும்', 'statusHi' => 'वर्ज्य', 'ok' => false,
+                'meaningTa' => 'எதிர்ப்புகள் / மன உளைச்சல் — விவாதங்கள் மற்றும் புது முயற்சிகளைத் தவிர்க்கவும்.',
+                'meaningEn' => 'Delays or friction — avoid arguments and major launches.',
+                'meaningHi' => 'अवरोध या तनाव — विवाद और नए आरंभ से बचें।',
+            ],
+            6 => [
+                'ta' => 'சாதக தாரை', 'en' => 'Sadhaka Tara', 'hi' => 'साधक तारा',
+                'status' => 'Good', 'statusTa' => 'மிக நல்லது', 'statusHi' => 'अति शुभ', 'ok' => true,
+                'meaningTa' => 'காரிய வெற்றி, பிரார்த்தனை மற்றும் இலக்குகள் நிறைவேறும் நாள்.',
+                'meaningEn' => 'High success — ideal for achieving goals and spiritual work.',
+                'meaningHi' => 'कार्य सिद्धि और लक्ष्य प्राप्ति के लिए उत्तम।',
+            ],
+            7 => [
+                'ta' => 'வத தாரை', 'en' => 'Vadha Tara', 'hi' => 'वध तारा',
+                'status' => 'Avoid', 'statusTa' => 'தவிர்க்கவும்', 'statusHi' => 'वर्ज्य', 'ok' => false,
+                'meaningTa' => 'மிகவும் கவனமாக இருக்க வேண்டிய நாள் — முக்கிய முடிவுகளை ஒத்திவைக்கவும்.',
+                'meaningEn' => 'Challenging day — postpone major commitments and stay cautious.',
+                'meaningHi' => 'सावधानी का दिन — बड़े निर्णय स्थगित करें।',
+            ],
+            8 => [
+                'ta' => 'மைத்ர தாரை', 'en' => 'Maitra Tara', 'hi' => 'मैत्र तारा',
+                'status' => 'Good', 'statusTa' => 'நல்லது', 'statusHi' => 'शुभ', 'ok' => true,
+                'meaningTa' => 'நட்பு, கூட்டணி, திருமணப் பேச்சு மற்றும் சுப சந்திப்புகளுக்கு சிறந்தது.',
+                'meaningEn' => 'Favorable for friendships, partnerships, and harmony.',
+                'meaningHi' => 'मित्रता, साझेदारी और शुभ मेलजोल के लिए अनुकूल।',
+            ],
+            9 => [
+                'ta' => 'பரம மைத்ர தாரை', 'en' => 'Parama Maitra Tara', 'hi' => 'परम मैत्र तारा',
+                'status' => 'Good', 'statusTa' => 'மிக நல்லது', 'statusHi' => 'अति शुभ', 'ok' => true,
+                'meaningTa' => 'சர்வ காரிய சித்தி — பெரியோர்களின் ஆசி மற்றும் வெற்றி கிட்டும்.',
+                'meaningEn' => 'Highly auspicious — great support, blessings, and prosperity.',
+                'meaningHi' => 'परम शुभ — बड़ों का आशीर्वाद और सफलता प्राप्त होती है।',
+            ],
         ];
         $taraInfo = $taraDefs[$taraNum];
 
@@ -685,6 +829,7 @@ class KundaliEngine {
         $localNowTs = $nowUtcTs + (int)round($tz * 3600);
         $localHour = (int)gmdate('G', $localNowTs);
         $weekday = (int)gmdate('w', $localNowTs); // 0=Sun..6=Sat
+        $todayWeekday = $weekdayMap[$weekday] ?? $weekdayMap[0];
         $chaldean = ['Sun', 'Venus', 'Mercury', 'Moon', 'Saturn', 'Jupiter', 'Mars'];
         $dayRulerMap = [0 => 'Sun', 1 => 'Moon', 2 => 'Mars', 3 => 'Mercury', 4 => 'Jupiter', 5 => 'Venus', 6 => 'Saturn'];
         $dayRuler = $dayRulerMap[$weekday] ?? 'Sun';
@@ -694,28 +839,33 @@ class KundaliEngine {
         $nextHoraiIdx = ($horaiIdx + 1) % 7;
 
         $horaiMeta = [
-            'Sun'     => ['ta' => 'சூரிய ஹோரை', 'en' => 'Sun Hora', 'hi' => 'सूर्य होरा', 'nature' => 'Neutral'],
-            'Venus'   => ['ta' => 'சுக்கிர ஹோரை', 'en' => 'Venus Hora', 'hi' => 'शुक्र होरा', 'nature' => 'Good'],
-            'Mercury' => ['ta' => 'புத ஹோரை', 'en' => 'Mercury Hora', 'hi' => 'बुध होरा', 'nature' => 'Good'],
-            'Moon'    => ['ta' => 'சந்திர ஹோரை', 'en' => 'Moon Hora', 'hi' => 'चंद्र होरा', 'nature' => 'Good'],
-            'Saturn'  => ['ta' => 'சனி ஹோரை', 'en' => 'Saturn Hora', 'hi' => 'शनि होरा', 'nature' => 'Caution'],
-            'Jupiter' => ['ta' => 'குரு ஹோரை', 'en' => 'Jupiter Hora', 'hi' => 'गुरु होरा', 'nature' => 'Good'],
-            'Mars'    => ['ta' => 'செவ்வாய் ஹோரை', 'en' => 'Mars Hora', 'hi' => 'मंगल होरा', 'nature' => 'Caution'],
+            'Sun'     => ['ta' => 'சூரிய ஹோரை', 'en' => 'Sun Hora', 'hi' => 'सूर्य होरा', 'nature' => 'Neutral', 'natureTa' => 'மத்திமம்', 'natureHi' => 'मध्यम', 'goodTa' => 'அரசு காரியம், பதவி, நிர்வாகம்', 'goodEn' => 'Government work & leadership', 'goodHi' => 'सरकारी कार्य और नेतृत्व'],
+            'Venus'   => ['ta' => 'சுக்கிர ஹோரை', 'en' => 'Venus Hora', 'hi' => 'शुक्र होरा', 'nature' => 'Good', 'natureTa' => 'நல்லது', 'natureHi' => 'शुभ', 'goodTa' => 'திருமணப் பேச்சு, ஆடை ஆபரணம், கலை', 'goodEn' => 'Marriage talks, arts & luxury', 'goodHi' => 'विवाह वार्ता, कला और वस्त्र-आभूषण'],
+            'Mercury' => ['ta' => 'புத ஹோரை', 'en' => 'Mercury Hora', 'hi' => 'बुध होरा', 'nature' => 'Good', 'natureTa' => 'நல்லது', 'natureHi' => 'शुभ', 'goodTa' => 'கல்வி, வியாபாரம், கணக்கு, ஒப்பந்தம்', 'goodEn' => 'Education, trade & contracts', 'goodHi' => 'शिक्षा, व्यापार और अनुबंध'],
+            'Moon'    => ['ta' => 'சந்திர ஹோரை', 'en' => 'Moon Hora', 'hi' => 'चंद्र होरा', 'nature' => 'Good', 'natureTa' => 'நல்லது', 'natureHi' => 'शुभ', 'goodTa' => 'பயணம், உணவு, மன அமைதி, சுபம்', 'goodEn' => 'Travel, food & emotional harmony', 'goodHi' => 'यात्रा, भोजन और मानसिक शांति'],
+            'Saturn'  => ['ta' => 'சனி ஹோரை', 'en' => 'Saturn Hora', 'hi' => 'शनि होरा', 'nature' => 'Caution', 'natureTa' => 'கவனம்', 'natureHi' => 'सावधानी', 'goodTa' => 'இரும்பு, நிலம், கடின உழைப்பு (சுபம் தவிர்க்க)', 'goodEn' => 'Property/labor (avoid auspicious starts)', 'goodHi' => 'भूमि/श्रम (शुभ आरंभ टालें)'],
+            'Jupiter' => ['ta' => 'குரு ஹோரை', 'en' => 'Jupiter Hora', 'hi' => 'गुरु होरा', 'nature' => 'Good', 'natureTa' => 'மிக நல்லது', 'natureHi' => 'अति शुभ', 'goodTa' => 'சர்வ சுப காரியம், ஆலய வழிபாடு, முதலீடு', 'goodEn' => 'All auspicious works & investments', 'goodHi' => 'सभी शुभ कार्य, पूजा और निवेश'],
+            'Mars'    => ['ta' => 'செவ்வாய் ஹோரை', 'en' => 'Mars Hora', 'hi' => 'मंगल होरा', 'nature' => 'Caution', 'natureTa' => 'கவனம்', 'natureHi' => 'सावधानी', 'goodTa' => 'வீரம், வழக்கு, விளையாட்டு (சுபம் தவிர்க்க)', 'goodEn' => 'Courage & sports (avoid marriage/peace talks)', 'goodHi' => 'साहस कार्य (शांति/विवाह टालें)'],
         ];
         $curHoraiLord = $chaldean[$horaiIdx];
         $nxtHoraiLord = $chaldean[$nextHoraiIdx];
         $upcomingHorais = [];
-        for ($h = 0; $h < 4; $h++) {
+        for ($h = 0; $h < 8; $h++) {
             $hStart = ($localHour + $h) % 24;
             $hEnd = ($hStart + 1) % 24;
             $hLord = $chaldean[($horaiIdx + $h) % 7];
             $upcomingHorais[] = [
-                'lord'   => $hLord,
-                'lordTa' => $horaiMeta[$hLord]['ta'],
-                'lordEn' => $horaiMeta[$hLord]['en'],
-                'lordHi' => $horaiMeta[$hLord]['hi'],
-                'nature' => $horaiMeta[$hLord]['nature'],
-                'slot'   => sprintf('%02d:00–%02d:00', $hStart, $hEnd),
+                'lord'     => $hLord,
+                'lordTa'   => $horaiMeta[$hLord]['ta'],
+                'lordEn'   => $horaiMeta[$hLord]['en'],
+                'lordHi'   => $horaiMeta[$hLord]['hi'],
+                'nature'   => $horaiMeta[$hLord]['nature'],
+                'natureTa' => $horaiMeta[$hLord]['natureTa'],
+                'natureHi' => $horaiMeta[$hLord]['natureHi'],
+                'goodTa'   => $horaiMeta[$hLord]['goodTa'],
+                'goodEn'   => $horaiMeta[$hLord]['goodEn'],
+                'goodHi'   => $horaiMeta[$hLord]['goodHi'],
+                'slot'     => sprintf('%02d:00–%02d:00', $hStart, $hEnd),
             ];
         }
 
@@ -736,42 +886,73 @@ class KundaliEngine {
                 'planets' => $navamsaPlanets,
             ],
             'panchanga' => [
+                'weekday'       => $birthWeekday['en'],
+                'weekdayTa'     => $birthWeekday['ta'],
+                'weekdayHi'     => $birthWeekday['hi'],
+                'weekdayLord'   => $birthWeekday['lord'],
+                'weekdayLordTa' => self::PLANET_LABELS[$birthWeekday['lord']]['ta'] ?? $birthWeekday['lord'],
+                'weekdayLordHi' => self::PLANET_LABELS[$birthWeekday['lord']]['hi'] ?? $birthWeekday['lord'],
                 'tithi'         => $tithiName,
+                'tithiTa'       => $tithiNameTa,
+                'tithiHi'       => $tithiNameHi,
                 'nakshatra'     => self::NAKSHATRAS[$moonNakIdx]['en'],
                 'nakshatraTa'   => self::NAKSHATRAS[$moonNakIdx]['ta'],
                 'nakshatraHi'   => self::NAKSHATRAS[$moonNakIdx]['hi'],
                 'nakshatraPada' => $moonPada,
-                'yoga'          => $yogaNames[$yogaIdx],
-                'karana'        => $karanaName,
+                'yoga'          => $yogaNames[$yogaIdx]['en'],
+                'yogaTa'        => $yogaNames[$yogaIdx]['ta'],
+                'yogaHi'        => $yogaNames[$yogaIdx]['hi'],
+                'karana'        => $karanaEntry['en'],
+                'karanaTa'      => $karanaEntry['ta'],
+                'karanaHi'      => $karanaEntry['hi'],
             ],
             'tharabalam' => [
                 'birthNakshatra'   => self::NAKSHATRAS[$moonNakIdx]['en'],
                 'birthNakshatraTa' => self::NAKSHATRAS[$moonNakIdx]['ta'],
+                'birthNakshatraHi' => self::NAKSHATRAS[$moonNakIdx]['hi'],
                 'todayNakshatra'   => self::NAKSHATRAS[$todayMoonNakIdx]['en'],
                 'todayNakshatraTa' => self::NAKSHATRAS[$todayMoonNakIdx]['ta'],
+                'todayNakshatraHi' => self::NAKSHATRAS[$todayMoonNakIdx]['hi'],
                 'taraNumber'       => $taraNum,
                 'nameTa'           => $taraInfo['ta'],
                 'nameEn'           => $taraInfo['en'],
                 'nameHi'           => $taraInfo['hi'],
                 'status'           => $taraInfo['status'],
+                'statusTa'         => $taraInfo['statusTa'],
+                'statusHi'         => $taraInfo['statusHi'],
+                'meaningTa'        => $taraInfo['meaningTa'],
+                'meaningEn'        => $taraInfo['meaningEn'],
+                'meaningHi'        => $taraInfo['meaningHi'],
                 'isFavorable'      => $taraInfo['ok'],
             ],
             'horai' => [
-                'currentLord' => $curHoraiLord,
-                'lordTa'      => $horaiMeta[$curHoraiLord]['ta'],
-                'lordEn'      => $horaiMeta[$curHoraiLord]['en'],
-                'lordHi'      => $horaiMeta[$curHoraiLord]['hi'],
-                'nature'      => $horaiMeta[$curHoraiLord]['nature'],
-                'startTime'   => sprintf('%02d:00', $localHour),
-                'endTime'     => sprintf('%02d:00', ($localHour + 1) % 24),
-                'nextLord'    => $nxtHoraiLord,
-                'nextLordTa'  => $horaiMeta[$nxtHoraiLord]['ta'],
-                'upcoming'    => $upcomingHorais,
+                'todayWeekday'   => $todayWeekday['en'],
+                'todayWeekdayTa' => $todayWeekday['ta'],
+                'todayWeekdayHi' => $todayWeekday['hi'],
+                'currentLord'    => $curHoraiLord,
+                'lordTa'         => $horaiMeta[$curHoraiLord]['ta'],
+                'lordEn'         => $horaiMeta[$curHoraiLord]['en'],
+                'lordHi'         => $horaiMeta[$curHoraiLord]['hi'],
+                'nature'         => $horaiMeta[$curHoraiLord]['nature'],
+                'natureTa'       => $horaiMeta[$curHoraiLord]['natureTa'],
+                'natureHi'       => $horaiMeta[$curHoraiLord]['natureHi'],
+                'goodTa'         => $horaiMeta[$curHoraiLord]['goodTa'],
+                'goodEn'         => $horaiMeta[$curHoraiLord]['goodEn'],
+                'goodHi'         => $horaiMeta[$curHoraiLord]['goodHi'],
+                'startTime'      => sprintf('%02d:00', $localHour),
+                'endTime'        => sprintf('%02d:00', ($localHour + 1) % 24),
+                'nextLord'       => $nxtHoraiLord,
+                'nextLordTa'     => $horaiMeta[$nxtHoraiLord]['ta'],
+                'nextLordEn'     => $horaiMeta[$nxtHoraiLord]['en'],
+                'nextLordHi'     => $horaiMeta[$nxtHoraiLord]['hi'],
+                'upcoming'       => $upcomingHorais,
             ],
             'dasha' => [
-                'currentMahadasha'  => $currentMahadasha,
-                'birthBalanceYears' => $balanceYears,
-                'mahadashas'        => $mahadashas,
+                'currentMahadasha'   => $currentMahadasha,
+                'currentMahadashaTa' => self::PLANET_LABELS[$currentMahadasha]['ta'] ?? $currentMahadasha,
+                'currentMahadashaHi' => self::PLANET_LABELS[$currentMahadasha]['hi'] ?? $currentMahadasha,
+                'birthBalanceYears'  => $balanceYears,
+                'mahadashas'         => $mahadashas,
             ],
         ];
     }
