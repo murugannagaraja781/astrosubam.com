@@ -2990,19 +2990,15 @@ class _CallForegroundBridge {
 }
 
 void openSouthIndianRasiKattamModal(BuildContext context, {String initialName = 'Devotee'}) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => Scaffold(
+        backgroundColor: const Color(0xFF0B4A41),
+        body: SafeArea(
+          child: SouthIndianRasiKattamSheet(initialName: initialName),
+        ),
+      ),
     ),
-    builder: (sheetCtx) {
-      return SizedBox(
-        height: MediaQuery.of(sheetCtx).size.height * 0.90,
-        child: SouthIndianRasiKattamSheet(initialName: initialName),
-      );
-    },
   );
 }
 
@@ -3024,6 +3020,50 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
   int _activeTab = 0;
   bool _loading = true;
   Map<String, dynamic>? _chartData;
+  List<Map<String, dynamic>> _dashaStack = [];
+
+  static const List<String> _dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
+  static const Map<String, double> _dashaYears = {
+    'Ketu': 7, 'Venus': 20, 'Sun': 6, 'Moon': 10, 'Mars': 7,
+    'Rahu': 18, 'Jupiter': 16, 'Saturn': 19, 'Mercury': 17,
+  };
+  static const Map<String, Map<String, String>> _dashaPlanetLabels = {
+    'ta': {'Ketu': 'கேது', 'Venus': 'சுக்கிரன்', 'Sun': 'சூரியன்', 'Moon': 'சந்திரன்', 'Mars': 'செவ்வாய்', 'Rahu': 'ராகு', 'Jupiter': 'குரு', 'Saturn': 'சனி', 'Mercury': 'புதன்'},
+    'hi': {'Ketu': 'केतु', 'Venus': 'शुक्र', 'Sun': 'सूर्य', 'Moon': 'चंद्र', 'Mars': 'मंगल', 'Rahu': 'राहु', 'Jupiter': 'गुरु', 'Saturn': 'शनि', 'Mercury': 'बुध'},
+    'en': {'Ketu': 'Ketu', 'Venus': 'Venus', 'Sun': 'Sun', 'Moon': 'Moon', 'Mars': 'Mars', 'Rahu': 'Rahu', 'Jupiter': 'Jupiter', 'Saturn': 'Saturn', 'Mercury': 'Mercury'},
+  };
+
+  String _dashaLordName(String lord) => _dashaPlanetLabels[_lang]?[lord] ?? lord;
+
+  String _fmtDashaDate(num tsSec) {
+    final dt = DateTime.fromMillisecondsSinceEpoch((tsSec * 1000).round(), isUtc: true).add(const Duration(hours: 5, minutes: 30));
+    final dd = dt.day.toString().padLeft(2, '0');
+    final mm = dt.month.toString().padLeft(2, '0');
+    return '$dd-$mm-${dt.year}';
+  }
+
+  List<Map<String, dynamic>> _buildDashaChildren(String parentLord, num fullStartTs, num endTs, num birthTs) {
+    final idx = _dashaOrder.indexOf(parentLord);
+    final startIdx = idx >= 0 ? idx : 0;
+    final span = (endTs - fullStartTs).toDouble();
+    double cursor = fullStartTs.toDouble();
+    final out = <Map<String, dynamic>>[];
+    for (int i = 0; i < 9; i++) {
+      final l = _dashaOrder[(startIdx + i) % 9];
+      final subSpan = span * ((_dashaYears[l] ?? 10.0) / 120.0);
+      final subEnd = cursor + subSpan;
+      if (subEnd >= birthTs) {
+        out.add({
+          'lord': l,
+          'fullStartTs': cursor,
+          'startTs': cursor < birthTs ? birthTs.toDouble() : cursor,
+          'endTs': subEnd,
+        });
+      }
+      cursor = subEnd;
+    }
+    return out;
+  }
 
   String _pick(Map m, String base, [String fallback = '-']) {
     if (_lang == 'ta' && (m['${base}Ta']?.toString().isNotEmpty ?? false)) return m['${base}Ta'].toString();
@@ -3325,14 +3365,15 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
-              color: Color(0xFF0B4A41),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            color: const Color(0xFF0B4A41),
             child: Row(
               children: [
-                const Icon(Icons.grid_view_rounded, color: Color(0xFFFACC15), size: 22),
+                IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
+                ),
+                const Icon(Icons.grid_view_rounded, color: Color(0xFFFACC15), size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -3379,7 +3420,8 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                   _buildTabChip(0, _lang == 'ta' ? 'ராசி & நவாம்சம்' : (_lang == 'hi' ? 'राशि एवं नवांश' : 'Rasi & D9')),
                   _buildTabChip(1, _lang == 'ta' ? 'தாரபலம் & ஹோரை' : (_lang == 'hi' ? 'ताराबल एवं होरा' : 'Tharabalam & Horai')),
                   _buildTabChip(2, _lang == 'ta' ? 'பஞ்சாங்கம் & கிழமை' : (_lang == 'hi' ? 'पंचांग एवं वार' : 'Panchangam & Weekday')),
-                  _buildTabChip(3, _lang == 'ta' ? 'கிரக நிலை & தசா' : (_lang == 'hi' ? 'ग्रह एवं दशा' : 'Planets & Dasha')),
+                  _buildTabChip(3, _lang == 'ta' ? 'தசா & புத்தி' : (_lang == 'hi' ? 'दशा एवं भुक्ति' : 'Dasha & Bhukti')),
+                  _buildTabChip(4, _lang == 'ta' ? 'கிரக நிலை' : (_lang == 'hi' ? 'ग्रह स्थिति' : 'Planets')),
                 ],
               ),
             ),
@@ -3604,6 +3646,203 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                           ],
                         ),
                       ),
+                    ] else if (_activeTab == 3) ...[
+                      Builder(
+                        builder: (_) {
+                          final levelNames = _lang == 'ta'
+                              ? ['திசா', 'புத்தி', 'அந்தரம்', 'சூட்சமம்', 'பிராணம்']
+                              : (_lang == 'hi' ? ['महादशा', 'भुक्ति', 'अंतर', 'सूक्ष्म', 'प्राण'] : ['Mahadasha', 'Bhukti', 'Antaram', 'Sookshma', 'Prana']);
+                          final levelKeysMap = _lang == 'ta'
+                              ? {'mahadasha': 'திசா', 'bhukti': 'புத்தி', 'antaram': 'அந்தரம்', 'sookshma': 'சூட்சமம்', 'prana': 'பிராணம்'}
+                              : (_lang == 'hi'
+                                  ? {'mahadasha': 'दशा', 'bhukti': 'भुक्ति', 'antaram': 'अंतर', 'sookshma': 'सूक्ष्म', 'prana': 'प्राण'}
+                                  : {'mahadasha': 'Dasha', 'bhukti': 'Bhukti', 'antaram': 'Antaram', 'sookshma': 'Sookshma', 'prana': 'Prana'});
+                          final currentChain = (dasha['currentChain'] as List?) ?? [];
+                          final birthTs = (dasha['birthTs'] as num?) ?? 0;
+                          final nowSec = DateTime.now().millisecondsSinceEpoch / 1000.0;
+                          final curLevel = _dashaStack.length;
+                          final items = curLevel == 0
+                              ? mahadashas.map((mRaw) {
+                                  final m = mRaw as Map;
+                                  return <String, dynamic>{
+                                    'lord': (m['lord'] ?? '').toString(),
+                                    'fullStartTs': (m['fullStartTs'] as num?) ?? (m['startTs'] as num?) ?? 0,
+                                    'startTs': (m['startTs'] as num?) ?? 0,
+                                    'endTs': (m['endTs'] as num?) ?? 0,
+                                  };
+                                }).toList()
+                              : _buildDashaChildren(
+                                  _dashaStack[curLevel - 1]['lord'].toString(),
+                                  (_dashaStack[curLevel - 1]['fullStartTs'] as num?) ?? 0,
+                                  (_dashaStack[curLevel - 1]['endTs'] as num?) ?? 0,
+                                  birthTs,
+                                );
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (currentChain.isNotEmpty)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF0FDF4),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFF86EFAC)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _lang == 'ta'
+                                            ? 'தற்போது நடக்கும் 5-நிலை தசா புத்தி'
+                                            : (_lang == 'hi' ? 'वर्तमान 5-स्तरीय दशा क्रम' : 'Current Running 5-Level Dasha'),
+                                        style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 12.5),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: currentChain.map((cRaw) {
+                                          final c = cRaw as Map;
+                                          final lvl = levelKeysMap[(c['level'] ?? '').toString()] ?? (c['level'] ?? '').toString();
+                                          final lordNm = _dashaLordName((c['lord'] ?? '').toString());
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius: BorderRadius.circular(8),
+                                              border: Border.all(color: const Color(0xFF86EFAC)),
+                                            ),
+                                            child: Text(
+                                              '$lvl: $lordNm (${c['endDate'] ?? ''})',
+                                              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              // Step-by-step Breadcrumb Bar
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () => setState(() => _dashaStack = []),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: curLevel == 0 ? const Color(0xFF0B4A41) : const Color(0xFFF1F5F9),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          levelNames[0],
+                                          style: TextStyle(color: curLevel == 0 ? Colors.white : const Color(0xFF334155), fontSize: 11, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ),
+                                    for (int i = 0; i < _dashaStack.length; i++) ...[
+                                      const Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 4),
+                                        child: Icon(Icons.chevron_right, size: 16, color: Color(0xFF64748B)),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => setState(() => _dashaStack = _dashaStack.sublist(0, i + 1)),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: i == _dashaStack.length - 1 ? const Color(0xFF0B4A41) : const Color(0xFFF1F5F9),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            '${_dashaLordName(_dashaStack[i]['lord'].toString())} (${levelNames[i + 1]})',
+                                            style: TextStyle(color: i == _dashaStack.length - 1 ? Colors.white : const Color(0xFF334155), fontSize: 11, fontWeight: FontWeight.bold),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              ...items.map((it) {
+                                final lordKey = (it['lord'] ?? '').toString();
+                                final sTs = (it['startTs'] as num?) ?? 0;
+                                final eTs = (it['endTs'] as num?) ?? 0;
+                                final isNow = nowSec >= sTs && nowSec <= eTs;
+                                final canDrill = curLevel < 4;
+                                return GestureDetector(
+                                  onTap: canDrill
+                                      ? () => setState(() {
+                                            _dashaStack = [
+                                              ..._dashaStack,
+                                              {
+                                                'lord': lordKey,
+                                                'fullStartTs': it['fullStartTs'],
+                                                'endTs': eTs,
+                                              },
+                                            ];
+                                          })
+                                      : null,
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: isNow ? const Color(0xFFECFDF5) : const Color(0xFFF9FAFB),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: isNow ? const Color(0xFF0B4A41) : const Color(0xFFE5E7EB), width: isNow ? 1.4 : 1.0),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                    '${levelNames[curLevel]}: ${_dashaLordName(lordKey)}',
+                                                    style: TextStyle(
+                                                      color: _planetColors[lordKey] ?? const Color(0xFF0F172A),
+                                                      fontWeight: FontWeight.w800,
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                  if (isNow) ...[
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                      decoration: BoxDecoration(color: const Color(0xFF0B4A41), borderRadius: BorderRadius.circular(6)),
+                                                      child: Text(
+                                                        _lang == 'ta' ? 'நடப்பு' : (_lang == 'hi' ? 'वर्तमान' : 'Active'),
+                                                        style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                '${_fmtDashaDate(sTs)}  –  ${_fmtDashaDate(eTs)}',
+                                                style: const TextStyle(color: Color(0xFF475569), fontSize: 11, fontWeight: FontWeight.w600),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (canDrill)
+                                          Icon(Icons.arrow_forward_ios_rounded, size: 14, color: isNow ? const Color(0xFF0B4A41) : const Color(0xFF94A3B8)),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          );
+                        },
+                      ),
                     ] else ...[
                       Container(
                         width: double.infinity,
@@ -3653,44 +3892,6 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                           ],
                         ),
                       ),
-                      if (mahadashas.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF9FAFB),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_lang == 'ta' ? 'விம்ஷோத்தரி தசா' : (_lang == 'hi' ? 'विंशोत्तरी दशा' : 'Vimshottari Mahadasha'), style: const TextStyle(color: Color(0xFF0B4A41), fontWeight: FontWeight.bold, fontSize: 13)),
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: mahadashas.map((dRaw) {
-                                  final d = dRaw as Map;
-                                  return Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: const Color(0xFFD1D5DB)),
-                                    ),
-                                    child: Text(
-                                      '${_pick(d, 'lord')} (${d['startYear']}–${d['endYear']})',
-                                      style: const TextStyle(color: Color(0xFF1F2937), fontSize: 10, fontWeight: FontWeight.w600),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
                     ],
                   ],
                 ],

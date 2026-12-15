@@ -199,7 +199,7 @@ try {
                 <span class="hidden md:inline-flex items-center gap-1 text-emerald-100/80">
                     <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-300"></i> <span data-i18n="safe_service">100% Private & Verified Consultations</span>
                 </span>
-                <a href="AstroSubam_20261214_2127.apk" class="text-amber-300 hover:text-amber-200 font-semibold flex items-center gap-1">
+                <a href="AstroSubam_20261215_2240.apk" class="text-amber-300 hover:text-amber-200 font-semibold flex items-center gap-1">
                     <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Android App
                 </a>
             </div>

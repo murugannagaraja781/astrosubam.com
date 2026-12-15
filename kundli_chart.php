@@ -406,15 +406,34 @@ $pick = static function (array $arr, string $base, string $sfx, string $fallback
     </table>
 
     <div class="panel" style="margin-top:16px;">
-      <h2><span>🪐 <?= htmlspecialchars($t['dashaTimeline']) ?></span></h2>
-      <div class="kv-grid">
-        <?php foreach (($dasha['mahadashas'] ?? []) as $d): ?>
-        <div class="kv-card">
-          <div class="kv-label"><?= htmlspecialchars((string)$d['startYear'] . ' – ' . (string)$d['endYear']) ?> (<?= htmlspecialchars((string)$d['years'] . ' ' . $t['years']) ?>)</div>
-          <div class="kv-val"><?= htmlspecialchars($pick($d, 'lord', $sfx)) ?></div>
+      <h2><span>🪐 <?= htmlspecialchars($t['dashaTimeline']) ?> (<?= $lang === 'ta' ? 'திசா → புத்தி → அந்தரம் → சூட்சமம் → பிராணம்' : ($lang === 'hi' ? 'दशा → भुक्ति → अंतर → सूक्ष्म → प्राण' : 'Dasha → Bhukti → Antaram → Sookshma → Prana') ?>)</span></h2>
+      <?php if (!empty($dasha['currentChain'])): ?>
+      <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:800;color:#0B4A41;margin-bottom:6px;">
+          <?= $lang === 'ta' ? 'தற்போது நடக்கும் 5-நிலை தசா புத்தி:' : ($lang === 'hi' ? 'वर्तमान 5-स्तरीय दशा क्रम:' : 'Current Running 5-Level Dasha:') ?>
         </div>
-        <?php endforeach; ?>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <?php
+            $lvlNames = [
+              'ta' => ['mahadasha' => 'திசா', 'bhukti' => 'புத்தி', 'antaram' => 'அந்தரம்', 'sookshma' => 'சூட்சமம்', 'prana' => 'பிராணம்'],
+              'hi' => ['mahadasha' => 'दशा', 'bhukti' => 'भुक्ति', 'antaram' => 'अंतर', 'sookshma' => 'सूक्ष्म', 'prana' => 'प्राण'],
+              'en' => ['mahadasha' => 'Dasha', 'bhukti' => 'Bhukti', 'antaram' => 'Antaram', 'sookshma' => 'Sookshma', 'prana' => 'Prana'],
+            ];
+            foreach ($dasha['currentChain'] as $ci => $cNode):
+              $lvlLbl = $lvlNames[$lang][$cNode['level']] ?? $cNode['level'];
+          ?>
+            <?php if ($ci > 0): ?><span style="color:#64748B;font-weight:800;">→</span><?php endif; ?>
+            <span style="background:#FFFFFF;border:1px solid #86EFAC;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;color:#0F172A;">
+              <?= htmlspecialchars($lvlLbl . ': ' . $pick($cNode, 'lord', $sfx)) ?>
+              <span style="font-size:10px;color:#64748B;font-weight:600;">(<?= htmlspecialchars($cNode['endDate']) ?>)</span>
+            </span>
+          <?php endforeach; ?>
+        </div>
       </div>
+      <?php endif; ?>
+
+      <div id="dasha-breadcrumb" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;"></div>
+      <div id="dasha-grid" class="kv-grid"></div>
     </div>
   </div>
 </div>
@@ -427,6 +446,131 @@ function openKundliTab(paneId, btn) {
   if (target) target.classList.add('active');
   if (btn) btn.classList.add('active');
 }
+
+(function () {
+  var lang = <?= json_encode($lang) ?>;
+  var dashaData = <?= json_encode($dasha, JSON_UNESCAPED_UNICODE) ?>;
+  var order = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
+  var yearsMap = { Ketu: 7, Venus: 20, Sun: 6, Moon: 10, Mars: 7, Rahu: 18, Jupiter: 16, Saturn: 19, Mercury: 17 };
+  var labels = {
+    ta: { Ketu: 'கேது', Venus: 'சுக்கிரன்', Sun: 'சூரியன்', Moon: 'சந்திரன்', Mars: 'செவ்வாய்', Rahu: 'ராகு', Jupiter: 'குரு', Saturn: 'சனி', Mercury: 'புதன்' },
+    hi: { Ketu: 'केतु', Venus: 'शुक्र', Sun: 'सूर्य', Moon: 'चंद्र', Mars: 'मंगल', Rahu: 'राहु', Jupiter: 'गुरु', Saturn: 'शनि', Mercury: 'बुध' },
+    en: { Ketu: 'Ketu', Venus: 'Venus', Sun: 'Sun', Moon: 'Moon', Mars: 'Mars', Rahu: 'Rahu', Jupiter: 'Jupiter', Saturn: 'Saturn', Mercury: 'Mercury' }
+  };
+  var lvlTitles = {
+    ta: ['திசா (Mahadasha)', 'புத்தி (Bhukti)', 'அந்தரம் (Antaram)', 'சூட்சமம் (Sookshma)', 'பிராணம் (Prana)'],
+    hi: ['महादशा', 'भुक्ति (अंतर्दशा)', 'प्रत्यंतर (अंतर)', 'सूक्ष्म', 'प्राण'],
+    en: ['Mahadasha', 'Bhukti', 'Antaram', 'Sookshma', 'Prana']
+  };
+  var tapHint = lang === 'ta' ? 'தட்டவும் →' : (lang === 'hi' ? 'चुनें →' : 'Drill →');
+  var runningBadge = lang === 'ta' ? 'நடப்பு' : (lang === 'hi' ? 'वर्तमान' : 'Active');
+  var birthTs = dashaData.birthTs || 0;
+  var nowSec = Math.floor(Date.now() / 1000);
+  var stack = []; // [{lord, fullStartTs, endTs}]
+
+  function fmtDate(ts) {
+    var d = new Date(ts * 1000);
+    var dd = String(d.getUTCDate()).padStart(2, '0');
+    var mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    var yy = d.getUTCFullYear();
+    return dd + '-' + mm + '-' + yy;
+  }
+
+  function buildChildren(parentLord, fullStartTs, endTs) {
+    var idx = order.indexOf(parentLord);
+    if (idx < 0) idx = 0;
+    var span = endTs - fullStartTs;
+    var cursor = fullStartTs;
+    var out = [];
+    for (var i = 0; i < 9; i++) {
+      var l = order[(idx + i) % 9];
+      var subSpan = span * (yearsMap[l] / 120.0);
+      var subEnd = cursor + subSpan;
+      if (subEnd >= birthTs) {
+        out.push({
+          lord: l,
+          fullStartTs: cursor,
+          startTs: Math.max(cursor, birthTs),
+          endTs: subEnd
+        });
+      }
+      cursor = subEnd;
+    }
+    return out;
+  }
+
+  function renderDasha() {
+    var bc = document.getElementById('dasha-breadcrumb');
+    var grid = document.getElementById('dasha-grid');
+    if (!bc || !grid) return;
+    var level = stack.length; // 0..4
+    var titles = lvlTitles[lang] || lvlTitles.en;
+
+    bc.innerHTML = '';
+    var rootBtn = document.createElement('button');
+    rootBtn.type = 'button';
+    rootBtn.className = 'tab-btn' + (level === 0 ? ' active' : '');
+    rootBtn.style.padding = '6px 11px';
+    rootBtn.style.fontSize = '12px';
+    rootBtn.textContent = titles[0];
+    rootBtn.onclick = function () { stack = []; renderDasha(); };
+    bc.appendChild(rootBtn);
+
+    stack.forEach(function (node, idx) {
+      var sep = document.createElement('span');
+      sep.textContent = '›';
+      sep.style.fontWeight = '800';
+      sep.style.color = '#64748B';
+      bc.appendChild(sep);
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tab-btn' + (idx === stack.length - 1 ? ' active' : '');
+      b.style.padding = '6px 11px';
+      b.style.fontSize = '12px';
+      b.textContent = ((labels[lang] && labels[lang][node.lord]) || node.lord) + ' (' + titles[idx + 1] + ')';
+      b.onclick = function () { stack = stack.slice(0, idx + 1); renderDasha(); };
+      bc.appendChild(b);
+    });
+
+    var items = level === 0
+      ? (dashaData.mahadashas || []).map(function (m) {
+          return { lord: m.lord, fullStartTs: m.fullStartTs, startTs: m.startTs, endTs: m.endTs };
+        })
+      : buildChildren(stack[level - 1].lord, stack[level - 1].fullStartTs, stack[level - 1].endTs);
+
+    grid.innerHTML = '';
+    items.forEach(function (it) {
+      var isNow = nowSec >= it.startTs && nowSec <= it.endTs;
+      var card = document.createElement('div');
+      card.className = 'kv-card';
+      card.style.cursor = level < 4 ? 'pointer' : 'default';
+      if (isNow) {
+        card.style.borderColor = '#0B4A41';
+        card.style.background = '#ECFDF5';
+      }
+      var lName = (labels[lang] && labels[lang][it.lord]) || it.lord;
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<span class="kv-label">' + fmtDate(it.startTs) + ' – ' + fmtDate(it.endTs) + '</span>' +
+          (isNow ? '<span class="badge-ok" style="font-size:10px;padding:2px 7px;">' + runningBadge + '</span>' : '') +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">' +
+          '<span class="kv-val" style="margin:0;">' + lName + '</span>' +
+          (level < 4 ? '<span style="font-size:11px;color:#0B4A41;font-weight:700;">' + tapHint + '</span>' : '') +
+        '</div>';
+      if (level < 4) {
+        card.onclick = function () {
+          stack.push({ lord: it.lord, fullStartTs: it.fullStartTs, endTs: it.endTs });
+          renderDasha();
+        };
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  renderDasha();
+})();
 </script>
 </body>
 </html>

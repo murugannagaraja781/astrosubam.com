@@ -714,7 +714,9 @@ class KundaliEngine {
         $moonPada = (int)floor($moonOffset / ($nakSpan / 4.0)) + 1;
         $nakRemFrac = max(0.01, ($nakSpan - $moonOffset) / $nakSpan);
 
-        // Vimshottari Dasha
+        // Vimshottari Dasha (exact timestamps + 5-level current chain: Dasha -> Bhukti -> Antaram -> Sookshma -> Prana)
+        $utcTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min)) - (int)round($tz * 3600);
+        $secPerYear = 31556952.0; // 365.2425 days
         $dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
         $startLord = self::NAKSHATRAS[$moonNakIdx]['lord'];
         $startPos = array_search($startLord, $dashaOrder, true) ?: 0;
@@ -722,31 +724,97 @@ class KundaliEngine {
 
         $mahadashas = [];
         $cursorYear = (float)$year + ($month - 1) / 12.0;
-        $nowYear = (int)date('Y');
+        $cursorTs = (float)$utcTs;
+        $nowUtcTs = time();
         $currentMahadasha = $startLord;
+        $activeMahaItem = null;
+
         for ($i = 0; $i < 9; $i++) {
             $lord = $dashaOrder[($startPos + $i) % 9];
-            $dur = ($i === 0) ? $balanceYears : (float)self::DASHA_YEARS[$lord];
+            $fullYears = (float)self::DASHA_YEARS[$lord];
+            $dur = ($i === 0) ? (self::DASHA_YEARS[$startLord] * $nakRemFrac) : $fullYears;
             $sYr = (int)round($cursorYear);
             $eYr = (int)round($cursorYear + $dur);
-            if ($nowYear >= $sYr && $nowYear <= $eYr) {
-                $currentMahadasha = $lord;
-            }
-            $mahadashas[] = [
-                'lord'      => $lord,
-                'lordTa'    => self::PLANET_LABELS[$lord]['ta'] ?? $lord,
-                'lordHi'    => self::PLANET_LABELS[$lord]['hi'] ?? $lord,
-                'years'     => $dur,
-                'startYear' => $sYr,
-                'endYear'   => $eYr,
+            $sTs = $cursorTs;
+            $eTs = $cursorTs + ($dur * $secPerYear);
+            $fullStartTs = ($i === 0) ? ($eTs - ($fullYears * $secPerYear)) : $sTs;
+
+            $item = [
+                'lord'        => $lord,
+                'lordTa'      => self::PLANET_LABELS[$lord]['ta'] ?? $lord,
+                'lordHi'      => self::PLANET_LABELS[$lord]['hi'] ?? $lord,
+                'years'       => round($dur, 2),
+                'fullYears'   => $fullYears,
+                'startYear'   => $sYr,
+                'endYear'     => $eYr,
+                'startTs'     => (int)round($sTs),
+                'endTs'       => (int)round($eTs),
+                'fullStartTs' => (int)round($fullStartTs),
+                'startDate'   => gmdate('d-m-Y', (int)round($sTs + ($tz * 3600))),
+                'endDate'     => gmdate('d-m-Y', (int)round($eTs + ($tz * 3600))),
             ];
+            if ($nowUtcTs >= $item['startTs'] && $nowUtcTs <= $item['endTs']) {
+                $currentMahadasha = $lord;
+                $activeMahaItem = $item;
+            }
+            $mahadashas[] = $item;
             $cursorYear += $dur;
+            $cursorTs = $eTs;
+        }
+        if ($activeMahaItem === null && !empty($mahadashas)) {
+            $activeMahaItem = $mahadashas[0];
         }
 
-        $utcTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min)) - (int)round($tz * 3600);
+        // Compute 5-level current chain: Mahadasha -> Bhukti -> Antaram -> Sookshma -> Prana
+        $currentChain = [];
+        if ($activeMahaItem !== null) {
+            $levelKeys = ['mahadasha', 'bhukti', 'antaram', 'sookshma', 'prana'];
+            $curParentLord = $activeMahaItem['lord'];
+            $curFullStart = (float)$activeMahaItem['fullStartTs'];
+            $curFullEnd = (float)$activeMahaItem['endTs'];
+            $currentChain[] = [
+                'level'     => 'mahadasha',
+                'lord'      => $curParentLord,
+                'lordTa'    => self::PLANET_LABELS[$curParentLord]['ta'] ?? $curParentLord,
+                'lordHi'    => self::PLANET_LABELS[$curParentLord]['hi'] ?? $curParentLord,
+                'startDate' => $activeMahaItem['startDate'],
+                'endDate'   => $activeMahaItem['endDate'],
+            ];
+            for ($lvl = 1; $lvl < 5; $lvl++) {
+                $pPos = array_search($curParentLord, $dashaOrder, true) ?: 0;
+                $parentSpan = $curFullEnd - $curFullStart;
+                $subCursor = $curFullStart;
+                $chosen = null;
+                for ($k = 0; $k < 9; $k++) {
+                    $sLord = $dashaOrder[($pPos + $k) % 9];
+                    $subSpan = $parentSpan * (self::DASHA_YEARS[$sLord] / 120.0);
+                    $subEnd = $subCursor + $subSpan;
+                    if ($nowUtcTs >= $subCursor && $nowUtcTs <= $subEnd) {
+                        $chosen = [$sLord, $subCursor, $subEnd];
+                        break;
+                    }
+                    $subCursor = $subEnd;
+                }
+                if ($chosen === null) {
+                    $chosen = [$curParentLord, $curFullStart, $curFullEnd];
+                }
+                [$cLord, $cStart, $cEnd] = $chosen;
+                $visStart = max($cStart, (float)$utcTs);
+                $currentChain[] = [
+                    'level'     => $levelKeys[$lvl],
+                    'lord'      => $cLord,
+                    'lordTa'    => self::PLANET_LABELS[$cLord]['ta'] ?? $cLord,
+                    'lordHi'    => self::PLANET_LABELS[$cLord]['hi'] ?? $cLord,
+                    'startDate' => gmdate('d-m-Y', (int)round($visStart + ($tz * 3600))),
+                    'endDate'   => gmdate('d-m-Y', (int)round($cEnd + ($tz * 3600))),
+                ];
+                $curParentLord = $cLord;
+                $curFullStart = $cStart;
+                $curFullEnd = $cEnd;
+            }
+        }
 
         // Tharabalam (Birth Nakshatra vs Current Transit Moon Nakshatra)
-        $nowUtcTs = time();
         $nowY = (int)gmdate('Y', $nowUtcTs);
         $nowM = (int)gmdate('m', $nowUtcTs);
         $nowD = (int)gmdate('d', $nowUtcTs);
@@ -948,10 +1016,12 @@ class KundaliEngine {
                 'upcoming'       => $upcomingHorais,
             ],
             'dasha' => [
+                'birthTs'            => $utcTs,
                 'currentMahadasha'   => $currentMahadasha,
                 'currentMahadashaTa' => self::PLANET_LABELS[$currentMahadasha]['ta'] ?? $currentMahadasha,
                 'currentMahadashaHi' => self::PLANET_LABELS[$currentMahadasha]['hi'] ?? $currentMahadasha,
                 'birthBalanceYears'  => $balanceYears,
+                'currentChain'       => $currentChain,
                 'mahadashas'         => $mahadashas,
             ],
         ];
