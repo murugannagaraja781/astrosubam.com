@@ -13,8 +13,8 @@ $input = Response::getJsonInput();
 $userId = (int)($user['user_id'] ?? ($input['user_id'] ?? 2));
 $amount = (float)($input['amount'] ?? 0);
 
-if ($userId <= 0 || $amount < 50) {
-    Response::json(false, 'Minimum recharge amount is ₹50.', null, 400);
+if ($userId <= 0 || $amount < 1) {
+    Response::json(false, 'Minimum recharge amount is ₹1.', null, 400);
 }
 
 $amountPaise = (int)round($amount * 100);

@@ -17,8 +17,8 @@ $paymentId = trim((string)($input['razorpay_payment_id'] ?? ($input['reference_i
 $signature = trim((string)($input['razorpay_signature'] ?? ''));
 $methodLabel = trim((string)($input['payment_method'] ?? 'Razorpay / UPI'));
 
-if ($userId <= 0 || $amount < 50) {
-    Response::json(false, 'Valid user_id and minimum amount ₹50 are required.', null, 400);
+if ($userId <= 0 || $amount < 1) {
+    Response::json(false, 'Valid user_id and minimum amount ₹1 are required.', null, 400);
 }
 
 if (empty($paymentId)) {

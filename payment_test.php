@@ -57,7 +57,7 @@ $hasKeys = $keyId !== '' && str_starts_with($keyId, 'rzp_');
   </div>
 
   <div class="controls">
-    <input type="number" id="amt" value="100" min="50" step="10" placeholder="Amount (INR)" />
+    <input type="number" id="amt" value="1" min="1" step="1" placeholder="Amount (INR)" />
     <button class="gold" onclick="testPayment()">Test Payment Now</button>
     <button onclick="checkWebhook()">Check Webhook</button>
   </div>
@@ -79,7 +79,7 @@ async function checkWebhook() {
 }
 
 async function testPayment() {
-  const amount = Math.max(50, Number(document.getElementById('amt').value || 100));
+  const amount = Math.max(1, Number(document.getElementById('amt').value || 1));
   out('1/2 Creating order for ₹' + amount + '...');
   const orderRes = await fetch('api/wallet/razorpay_order.php', {
     method: 'POST',
