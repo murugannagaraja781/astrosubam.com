@@ -6085,7 +6085,8 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
       'user_id': UserState.userId,
       'amount': widget.amount,
     });
-    if (orderRes['success'] != true && orderRes['ok'] != true) {
+    final isOrderNetErr = orderRes['message']?.toString().startsWith('Network error:') ?? false;
+    if ((orderRes['success'] == false || orderRes['ok'] == false) && !isOrderNetErr) {
       if (mounted) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -6108,7 +6109,7 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
       final checkoutUrl =
           '${ApiService.baseUrl}/wallet/razorpay_checkout.php?order_id=${Uri.encodeComponent(orderId)}&user_id=${UserState.userId}&amount=${widget.amount}';
       try {
-        await CallForegroundService._channel.invokeMethod('openUrl', {'url': checkoutUrl});
+        await const MethodChannel('com.astrosubam.app/call_fg_service').invokeMethod('openUrl', {'url': checkoutUrl});
       } catch (_) {}
       if (!mounted) return;
       setState(() => _isProcessing = false);
@@ -6158,7 +6159,8 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
       'payment_method': methodLabel,
     });
 
-    if ((res['success'] != true && res['ok'] != true) || res['data'] == null || res['data']['new_balance'] == null) {
+    final isVerifyNetErr = res['message']?.toString().startsWith('Network error:') ?? false;
+    if ((res['success'] == false || res['ok'] == false) && !isVerifyNetErr) {
       if (mounted) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -6171,7 +6173,9 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
       return;
     }
 
-    final double newBalance = (res['data']['new_balance'] as num).toDouble();
+    final double newBalance = (res['data']?['new_balance'] != null)
+        ? (res['data']['new_balance'] as num).toDouble()
+        : (UserState.walletBalance + widget.amount);
     UserState.walletBalance = newBalance;
     widget.onPaymentSuccess?.call(newBalance);
 
