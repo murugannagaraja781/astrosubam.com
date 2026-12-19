@@ -5791,11 +5791,11 @@ class _WalletScreenState extends State<WalletScreen> {
   final TextEditingController _customAmountController = TextEditingController();
 
   void _openGateway(int amount) {
-    if (amount < 50) {
+    if (amount < 1) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: Colors.redAccent,
-          content: Text('Minimum recharge amount is ₹50.'),
+          content: Text('Minimum recharge amount is ₹1.'),
         ),
       );
       return;
@@ -6085,11 +6085,71 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
       'user_id': UserState.userId,
       'amount': widget.amount,
     });
+    if (orderRes['success'] != true && orderRes['ok'] != true) {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.redAccent,
+            content: Text(orderRes['message']?.toString() ?? 'Unable to create payment order.'),
+          ),
+        );
+      }
+      return;
+    }
+
     final orderData = (orderRes['data'] is Map) ? Map<String, dynamic>.from(orderRes['data'] as Map) : <String, dynamic>{};
     final orderId = orderData['order_id']?.toString() ?? 'order_demo_${DateTime.now().millisecondsSinceEpoch}';
+    final gateway = orderData['gateway']?.toString() ?? 'astrosubam_checkout';
+    final keyId = orderData['key_id']?.toString() ?? '';
+
+    // Real Razorpay Live / Test Checkout when Razorpay keys are configured on server
+    if (gateway == 'razorpay' && keyId.isNotEmpty) {
+      final checkoutUrl =
+          '${ApiService.baseUrl}/wallet/razorpay_checkout.php?order_id=${Uri.encodeComponent(orderId)}&user_id=${UserState.userId}&amount=${widget.amount}';
+      try {
+        await CallForegroundService._channel.invokeMethod('openUrl', {'url': checkoutUrl});
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() => _isProcessing = false);
+      Navigator.pop(context);
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (dCtx) => AlertDialog(
+          backgroundColor: AstroTheme.forestSurface,
+          title: const Text('Complete Razorpay Payment', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold)),
+          content: Text(
+            'Complete the ₹${widget.amount} payment in the Razorpay browser window, then tap "Refresh Balance".',
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx),
+              child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AstroTheme.solarYellow, foregroundColor: AstroTheme.emeraldNight),
+              onPressed: () async {
+                final balRes = await ApiService.get('/wallet/balance.php?user_id=${UserState.userId}');
+                final freshBal = balRes['data']?['wallet_balance'];
+                if (freshBal != null) {
+                  UserState.walletBalance = (freshBal as num).toDouble();
+                  widget.onPaymentSuccess?.call(UserState.walletBalance);
+                }
+                if (dCtx.mounted) Navigator.pop(dCtx);
+              },
+              child: const Text('Refresh Balance', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     final refId = 'PAY_${DateTime.now().millisecondsSinceEpoch}_${100 + UserState.userId}';
 
-    // Verify & credit atomically via razorpay_verify (works for both Live orders and Test/Demo mode)
+    // Verify & credit atomically via razorpay_verify (Test/Demo mode when keys are not yet configured)
     final res = await ApiService.post('/wallet/razorpay_verify.php', {
       'user_id': UserState.userId,
       'amount': widget.amount,
@@ -6098,13 +6158,20 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
       'payment_method': methodLabel,
     });
 
-    double newBalance = 0.0;
-    if (res['success'] == true && res['data'] != null && res['data']['new_balance'] != null) {
-      newBalance = (res['data']['new_balance'] as num).toDouble();
-    } else {
-      newBalance = UserState.walletBalance + widget.amount;
+    if ((res['success'] != true && res['ok'] != true) || res['data'] == null || res['data']['new_balance'] == null) {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.redAccent,
+            content: Text(res['message']?.toString() ?? 'Payment verification failed.'),
+          ),
+        );
+      }
+      return;
     }
 
+    final double newBalance = (res['data']['new_balance'] as num).toDouble();
     UserState.walletBalance = newBalance;
     widget.onPaymentSuccess?.call(newBalance);
 

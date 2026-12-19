@@ -1,6 +1,7 @@
 package com.astrosubam.astrosubam_app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -52,6 +53,17 @@ class MainActivity : FlutterActivity() {
                 "minimizeToBackground" -> {
                     moveTaskToBack(true)
                     result.success(true)
+                }
+                "openUrl" -> {
+                    val url = call.argument<String>("url") ?: ""
+                    if (url.isNotEmpty()) {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
+                        result.success(true)
+                    } else {
+                        result.success(false)
+                    }
                 }
                 else -> result.notImplemented()
             }
