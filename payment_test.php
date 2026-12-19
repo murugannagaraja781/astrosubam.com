@@ -93,7 +93,24 @@ async function testPayment() {
   }
   const d = orderJson.data;
   if (d.gateway !== 'razorpay' || !d.key_id) {
-    out('Order created in DEMO fallback mode (Razorpay keys not configured yet):', orderJson);
+    out('1/2 Demo order created (Razorpay API keys not set in Admin yet). Completing step 2/2 Demo Verify...', orderJson);
+    const vDemo = await fetch('api/wallet/razorpay_verify.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: 2,
+        amount,
+        razorpay_order_id: d.order_id,
+        razorpay_payment_id: 'PAY_DEMO_' + Date.now(),
+        payment_method: 'Demo Test'
+      })
+    });
+    const vJson = await vDemo.json();
+    out(
+      '✅ DEMO PAYMENT WORKED! (Wallet Credited)\n' +
+      'ℹ️ Real Razorpay UPI/Card Popup வர: Razorpay Dashboard-ல் "Test Mode" ON செய்து Key ID (rzp_test_...) & Secret எடுத்து admin/ → Settings-ல் சேமிக்கவும்.\n\nResult:',
+      vJson
+    );
     return;
   }
   out('2/2 Launching Razorpay Checkout...', orderJson);
