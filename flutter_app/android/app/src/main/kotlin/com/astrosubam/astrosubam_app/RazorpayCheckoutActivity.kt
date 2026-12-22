@@ -89,6 +89,8 @@ class RazorpayCheckoutActivity : Activity() {
             settings.javaScriptCanOpenWindowsAutomatically = true
             settings.setSupportMultipleWindows(false)
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            // Strip "; wv" so Razorpay Checkout enables full UPI Intent (GPay, PhonePe, Paytm)
+            settings.userAgentString = settings.userAgentString.replace("; wv", "")
             addJavascriptInterface(PaymentBridge(), "AndroidPayment")
 
             webChromeClient = object : WebChromeClient() {

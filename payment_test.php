@@ -127,6 +127,7 @@ async function testPayment() {
       email: '9876543299@astrosubam.com'
     },
     theme: { color: '#0B4A41' },
+    method: { upi: true, card: true, netbanking: true, wallet: true },
     handler: async function (resp) {
       const vRes = await fetch('api/wallet/razorpay_verify.php', {
         method: 'POST',

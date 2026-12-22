@@ -77,6 +77,12 @@ function launchRzp() {
     theme: {
       color: '#0B4A41'
     },
+    method: {
+      upi: true,
+      card: true,
+      netbanking: true,
+      wallet: true
+    },
     modal: {
       ondismiss: function () {
         if (window.AndroidPayment && typeof window.AndroidPayment.onCancel === 'function') {
