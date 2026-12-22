@@ -1,9 +1,11 @@
 package com.astrosubam.astrosubam_app
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.IBinder
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -60,11 +62,24 @@ class MainActivity : FlutterActivity() {
                     val url = call.argument<String>("url") ?: ""
                     if (url.isNotEmpty()) {
                         pendingPaymentResult = result
-                        val intent = Intent(this, RazorpayCheckoutActivity::class.java).apply {
-                            putExtra(RazorpayCheckoutActivity.EXTRA_URL, url)
+                        // Launch Chrome Custom Tab (In-App Inline Browser) with AstroSubam #0B4A41 header
+                        // so Razorpay Checkout displays full UPI Intent (GPay, PhonePe, Paytm, UPI QR)
+                        val customTabIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                            val extras = Bundle()
+                            extras.putBinder("android.support.customtabs.extra.SESSION", null as IBinder?)
+                            putExtras(extras)
+                            putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", Color.parseColor("#0B4A41"))
+                            putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1)
+                            putExtra("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true)
+                            setPackage("com.android.chrome")
                         }
-                        @Suppress("DEPRECATION")
-                        startActivityForResult(intent, reqRazorpayCheckout)
+                        try {
+                            startActivity(customTabIntent)
+                        } catch (_: Exception) {
+                            // Fallback to default browser if Chrome package is unavailable
+                            val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            startActivity(fallbackIntent)
+                        }
                     } else {
                         result.success(mapOf("paid" to false))
                     }
@@ -82,6 +97,40 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val data = intent.data
+        if (data != null && data.scheme == "astrosubam" && data.host == "payment-done") {
+            val cb = pendingPaymentResult
+            pendingPaymentResult = null
+            val paid = data.getQueryParameter("paid") == "1"
+            val newBal = data.getQueryParameter("new_balance")?.toDoubleOrNull() ?: -1.0
+            val pid = data.getQueryParameter("payment_id") ?: ""
+            cb?.success(mapOf("paid" to paid, "new_balance" to newBal, "payment_id" to pid))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val data = intent?.data
+        if (data != null && data.scheme == "astrosubam" && data.host == "payment-done") {
+            val cb = pendingPaymentResult
+            pendingPaymentResult = null
+            val paid = data.getQueryParameter("paid") == "1"
+            val newBal = data.getQueryParameter("new_balance")?.toDoubleOrNull() ?: -1.0
+            val pid = data.getQueryParameter("payment_id") ?: ""
+            intent?.data = null
+            cb?.success(mapOf("paid" to paid, "new_balance" to newBal, "payment_id" to pid))
+            return
+        }
+        val cb = pendingPaymentResult
+        if (cb != null) {
+            pendingPaymentResult = null
+            cb.success(mapOf("paid" to false, "closed" to true))
         }
     }
 

@@ -114,10 +114,17 @@ function launchRzp() {
       });
       var vJson = await vRes.json();
       if (vJson.ok) {
-        document.getElementById('status').textContent = '✅ Payment Successful! New Wallet Balance: ₹' + vJson.data.new_balance + '.';
-        document.getElementById('payBtn').style.display = 'none';
+        var newBal = Number(vJson.data.new_balance);
+        var pid = String(resp.razorpay_payment_id || '');
+        var deepLink = 'astrosubam://payment-done?paid=1&new_balance=' + encodeURIComponent(newBal) + '&payment_id=' + encodeURIComponent(pid);
+        document.getElementById('status').textContent = '✅ Payment Successful! New Wallet Balance: ₹' + newBal + '. Returning to AstroSubam...';
+        var btn = document.getElementById('payBtn');
+        btn.textContent = 'Return to AstroSubam App';
+        btn.onclick = function () { window.location.href = deepLink; };
         if (window.AndroidPayment && typeof window.AndroidPayment.onSuccess === 'function') {
-          window.AndroidPayment.onSuccess(Number(vJson.data.new_balance), String(resp.razorpay_payment_id || ''));
+          window.AndroidPayment.onSuccess(newBal, pid);
+        } else {
+          setTimeout(function () { window.location.href = deepLink; }, 500);
         }
       } else {
         document.getElementById('status').textContent = '❌ Verification failed: ' + (vJson.message || 'Unknown error');

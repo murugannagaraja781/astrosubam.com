@@ -5848,7 +5848,11 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Wallet / பணப்பை', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold)),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text('My Wallet / பணப்பை', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 18)),
+        ),
         backgroundColor: AstroTheme.headerGreen,
         actions: [
           IconButton(
@@ -6145,16 +6149,24 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
       } catch (_) {}
 
       if (!mounted) return;
-      if (payResult != null && payResult['paid'] == true) {
-        final rawBal = payResult['new_balance'];
-        double freshBal = (rawBal is num && rawBal > 0) ? rawBal.toDouble() : (UserState.walletBalance + widget.amount);
+      final prevBal = UserState.walletBalance;
+      bool isPaid = payResult != null && payResult['paid'] == true;
+      double freshBal = (payResult?['new_balance'] is num && (payResult?['new_balance'] as num) > 0)
+          ? (payResult!['new_balance'] as num).toDouble()
+          : prevBal;
+
+      if (isPaid || payResult?['closed'] == true) {
         final balRes = await ApiService.get('/wallet/balance.php?user_id=${UserState.userId}');
         if (balRes['data']?['wallet_balance'] != null) {
           freshBal = (balRes['data']['wallet_balance'] as num).toDouble();
+          if (freshBal > prevBal) isPaid = true;
         }
+      }
+
+      if (!mounted) return;
+      if (isPaid) {
         UserState.walletBalance = freshBal;
         widget.onPaymentSuccess?.call(freshBal);
-        if (!mounted) return;
         Navigator.pop(context);
         showDialog(
           context: context,
@@ -6220,12 +6232,13 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final sysBottom = MediaQuery.of(context).viewPadding.bottom;
     return Container(
       padding: EdgeInsets.only(
         top: 16,
         left: 18,
         right: 18,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + sysBottom + 20,
       ),
       decoration: const BoxDecoration(
         color: AstroTheme.forestSurface,
