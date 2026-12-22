@@ -5819,6 +5819,35 @@ class WalletScreen extends StatefulWidget {
 class _WalletScreenState extends State<WalletScreen> {
   final List<int> _amounts = [100, 200, 500, 1000, 2000];
   final TextEditingController _customAmountController = TextEditingController();
+  List<Map<String, dynamic>> _transactions = [];
+  bool _loadingTx = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchWalletActivity();
+  }
+
+  Future<void> _fetchWalletActivity() async {
+    if (UserState.userId <= 0) {
+      if (mounted) setState(() => _loadingTx = false);
+      return;
+    }
+    if (mounted) setState(() => _loadingTx = true);
+    final res = await ApiService.get('/wallet/balance.php?user_id=${UserState.userId}');
+    if (!mounted) return;
+    setState(() {
+      _loadingTx = false;
+      final bal = res['data']?['wallet_balance'];
+      if (bal != null) {
+        UserState.walletBalance = (bal as num).toDouble();
+      }
+      final txRaw = res['data']?['transactions'];
+      if (txRaw is List) {
+        _transactions = txRaw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    });
+  }
 
   void _openGateway(int amount) {
     if (amount < 1) {
@@ -5839,6 +5868,7 @@ class _WalletScreenState extends State<WalletScreen> {
         amount: amount,
         onPaymentSuccess: (newBal) {
           setState(() {});
+          _fetchWalletActivity();
         },
       ),
     );
@@ -5858,7 +5888,7 @@ class _WalletScreenState extends State<WalletScreen> {
           IconButton(
             icon: const Icon(Icons.refresh, color: AstroTheme.solarYellow),
             tooltip: 'Refresh Balance',
-            onPressed: () => setState(() {}),
+            onPressed: _fetchWalletActivity,
           ),
         ],
       ),
@@ -5989,7 +6019,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     decoration: InputDecoration(
                       prefixText: '₹ ',
                       prefixStyle: const TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold),
-                      hintText: 'Enter amount (min ₹50)',
+                      hintText: 'Enter amount (min ₹1)',
                       hintStyle: const TextStyle(color: Colors.white38),
                       filled: true,
                       fillColor: AstroTheme.forestSurface,
@@ -6038,23 +6068,61 @@ class _WalletScreenState extends State<WalletScreen> {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AstroTheme.borderGreen),
               ),
-              child: Column(
-                children: [
-                  const ListTile(
-                    leading: CircleAvatar(backgroundColor: Color(0xFF0C3829), child: Icon(Icons.card_giftcard, color: AstroTheme.solarYellow, size: 20)),
-                    title: Text('Welcome Bonus', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-                    subtitle: Text('Account Activation Bonus', style: TextStyle(color: Colors.white38, fontSize: 11)),
-                    trailing: Text('+ ₹100.00', style: TextStyle(color: AstroTheme.emeraldAccent, fontWeight: FontWeight.bold, fontSize: 14)),
-                  ),
-                  const Divider(color: AstroTheme.borderSubtle, height: 1),
-                  ListTile(
-                    leading: const CircleAvatar(backgroundColor: Color(0xFF0C3829), child: Icon(Icons.account_balance_wallet, color: AstroTheme.emeraldAccent, size: 20)),
-                    title: const Text('Instant Wallet Recharge', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('UPI / Cards / Net Banking', style: TextStyle(color: Colors.white38, fontSize: 11)),
-                    trailing: Text('₹${UserState.walletBalance.toStringAsFixed(2)} Active', style: const TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 12)),
-                  ),
-                ],
-              ),
+              child: _loadingTx
+                  ? const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(child: CircularProgressIndicator(color: AstroTheme.solarYellow, strokeWidth: 2)),
+                    )
+                  : _transactions.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(18),
+                          child: Center(
+                            child: Text(
+                              'No recent transactions yet.',
+                              style: TextStyle(color: Colors.white54, fontSize: 12.5),
+                            ),
+                          ),
+                        )
+                      : Column(
+                          children: [
+                            for (int i = 0; i < _transactions.length; i++) ...[
+                              if (i > 0) const Divider(color: AstroTheme.borderSubtle, height: 1),
+                              Builder(
+                                builder: (_) {
+                                  final tx = _transactions[i];
+                                  final isCredit = (tx['type'] ?? 'credit').toString().toLowerCase() == 'credit';
+                                  final amt = double.tryParse((tx['amount'] ?? 0).toString()) ?? 0.0;
+                                  final desc = (tx['description'] ?? (isCredit ? 'Wallet Recharge' : 'Consultation Charge')).toString();
+                                  final refId = (tx['reference_id'] ?? '').toString();
+                                  final created = (tx['created_at'] ?? '').toString();
+                                  final subParts = [if (refId.isNotEmpty) refId, if (created.isNotEmpty) created].join(' • ');
+                                  return ListTile(
+                                    leading: CircleAvatar(
+                                      backgroundColor: AstroTheme.jadeContainer,
+                                      child: Icon(
+                                        isCredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                                        color: isCredit ? AstroTheme.emeraldAccent : Colors.redAccent,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    title: Text(desc, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                    subtitle: subParts.isNotEmpty
+                                        ? Text(subParts, style: const TextStyle(color: Colors.white54, fontSize: 10.5))
+                                        : null,
+                                    trailing: Text(
+                                      '${isCredit ? '+' : '-'} ₹${amt.toStringAsFixed(2)}',
+                                      style: TextStyle(
+                                        color: isCredit ? AstroTheme.emeraldAccent : Colors.redAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
             ),
             const SizedBox(height: 20),
           ],
