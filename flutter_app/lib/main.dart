@@ -1206,25 +1206,29 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         backgroundColor: AstroTheme.headerGreen,
         elevation: 0,
+        titleSpacing: 10,
         title: Row(
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset('assets/logo.jpg', height: 38, width: 38, fit: BoxFit.cover),
+              child: Image.asset('assets/logo.jpg', height: 34, width: 34, fit: BoxFit.cover),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Text(
-                    'ASTROSUBAM',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 1.1),
-                  ),
-                  Text('Auspicious Life Guidance', overflow: TextOverflow.ellipsis, style: TextStyle(color: AstroTheme.textMint, fontSize: 10)),
-                ],
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Text(
+                      'ASTROSUBAM',
+                      style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold, fontSize: 14.5, letterSpacing: 0.7),
+                    ),
+                    Text('Auspicious Life Guidance', style: TextStyle(color: AstroTheme.textMint, fontSize: 9.5)),
+                  ],
+                ),
               ),
             ),
           ],
@@ -1232,6 +1236,9 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: 'Language / மொழி',
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             icon: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
@@ -1255,9 +1262,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             tooltip: UserState.isLoggedIn ? UserState.userName : 'Login with Mobile OTP',
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             icon: Icon(
               UserState.isLoggedIn ? Icons.account_circle : Icons.login_rounded,
               color: AstroTheme.solarYellow,
+              size: 22,
             ),
             onPressed: () {
               if (UserState.isLoggedIn) {

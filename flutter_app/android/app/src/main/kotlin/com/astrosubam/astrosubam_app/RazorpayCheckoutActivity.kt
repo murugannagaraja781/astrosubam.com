@@ -36,6 +36,7 @@ class RazorpayCheckoutActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
             setBackgroundColor(Color.parseColor("#031713"))
         }
 

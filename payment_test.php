@@ -127,7 +127,18 @@ async function testPayment() {
       email: '9876543299@astrosubam.com'
     },
     theme: { color: '#0B4A41' },
-    method: { upi: true, card: true, netbanking: true, wallet: true },
+    config: {
+      display: {
+        blocks: {
+          upi_block: {
+            name: 'UPI / QR (GPay, PhonePe, Paytm)',
+            instruments: [{ method: 'upi' }]
+          }
+        },
+        sequence: ['block.upi_block'],
+        preferences: { show_default_blocks: true }
+      }
+    },
     handler: async function (resp) {
       const vRes = await fetch('api/wallet/razorpay_verify.php', {
         method: 'POST',

@@ -77,11 +77,19 @@ function launchRzp() {
     theme: {
       color: '#0B4A41'
     },
-    method: {
-      upi: true,
-      card: true,
-      netbanking: true,
-      wallet: true
+    config: {
+      display: {
+        blocks: {
+          upi_block: {
+            name: 'UPI / QR (GPay, PhonePe, Paytm)',
+            instruments: [{ method: 'upi' }]
+          }
+        },
+        sequence: ['block.upi_block'],
+        preferences: {
+          show_default_blocks: true
+        }
+      }
     },
     modal: {
       ondismiss: function () {
