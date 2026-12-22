@@ -121,6 +121,12 @@ async function testPayment() {
     name: 'AstroSubam',
     description: 'Wallet Recharge Test',
     order_id: d.order_id,
+    prefill: {
+      name: 'AstroSubam Devotee',
+      contact: '9876543299',
+      email: '9876543299@astrosubam.com'
+    },
+    theme: { color: '#0B4A41' },
     handler: async function (resp) {
       const vRes = await fetch('api/wallet/razorpay_verify.php', {
         method: 'POST',

@@ -17,6 +17,27 @@ if ($orderId === '' || $userId <= 0 || $amount < 1 || $keyId === '') {
 }
 
 $amountPaise = (int)round($amount * 100);
+$userName  = trim((string)($_GET['name'] ?? 'AstroSubam Devotee'));
+$userPhone = preg_replace('/[^0-9]/', '', (string)($_GET['phone'] ?? ''));
+
+try {
+    $db = getDb();
+    $uStmt = $db->prepare("SELECT name, phone FROM users WHERE id = ? LIMIT 1");
+    $uStmt->execute([$userId]);
+    $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
+    if ($uRow) {
+        if (!empty($uRow['name'])) $userName = (string)$uRow['name'];
+        if (!empty($uRow['phone'])) $userPhone = preg_replace('/[^0-9]/', '', (string)$uRow['phone']);
+    }
+} catch (\Throwable $e) {}
+
+if (strlen($userPhone) > 10 && str_starts_with($userPhone, '91')) {
+    $userPhone = substr($userPhone, 2);
+}
+if (strlen($userPhone) !== 10) {
+    $userPhone = '9876543299';
+}
+$userEmail = $userPhone . '@astrosubam.com';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -48,6 +69,14 @@ function launchRzp() {
     name: 'AstroSubam',
     description: 'Wallet Recharge',
     order_id: <?= json_encode($orderId) ?>,
+    prefill: {
+      name: <?= json_encode($userName, JSON_UNESCAPED_UNICODE) ?>,
+      contact: <?= json_encode($userPhone) ?>,
+      email: <?= json_encode($userEmail) ?>
+    },
+    theme: {
+      color: '#0B4A41'
+    },
     modal: {
       ondismiss: function () {
         if (window.AndroidPayment && typeof window.AndroidPayment.onCancel === 'function') {
