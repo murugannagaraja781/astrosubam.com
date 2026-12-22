@@ -12,6 +12,8 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val callChannel = "com.astrosubam.app/call_fg_service"
+    private val reqRazorpayCheckout = 9042
+    private var pendingPaymentResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +56,19 @@ class MainActivity : FlutterActivity() {
                     moveTaskToBack(true)
                     result.success(true)
                 }
+                "openInAppPayment" -> {
+                    val url = call.argument<String>("url") ?: ""
+                    if (url.isNotEmpty()) {
+                        pendingPaymentResult = result
+                        val intent = Intent(this, RazorpayCheckoutActivity::class.java).apply {
+                            putExtra(RazorpayCheckoutActivity.EXTRA_URL, url)
+                        }
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, reqRazorpayCheckout)
+                    } else {
+                        result.success(mapOf("paid" to false))
+                    }
+                }
                 "openUrl" -> {
                     val url = call.argument<String>("url") ?: ""
                     if (url.isNotEmpty()) {
@@ -66,6 +81,26 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == reqRazorpayCheckout) {
+            val cb = pendingPaymentResult
+            pendingPaymentResult = null
+            if (resultCode == RESULT_OK && data != null) {
+                cb?.success(
+                    mapOf(
+                        "paid" to data.getBooleanExtra(RazorpayCheckoutActivity.EXTRA_PAID, false),
+                        "new_balance" to data.getDoubleExtra(RazorpayCheckoutActivity.EXTRA_NEW_BALANCE, -1.0),
+                        "payment_id" to (data.getStringExtra(RazorpayCheckoutActivity.EXTRA_PAYMENT_ID) ?: "")
+                    )
+                )
+            } else {
+                cb?.success(mapOf("paid" to false))
             }
         }
     }

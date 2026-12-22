@@ -71,6 +71,11 @@
             android:exported="false"
             android:stopWithTask="false"
             android:foregroundServiceType="microphone|phoneCall" />
+        <activity
+            android:name=".RazorpayCheckoutActivity"
+            android:exported="false"
+            android:theme="@style/NormalTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

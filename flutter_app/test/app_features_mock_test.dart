@@ -231,13 +231,7 @@ void main() {
       await tester.pumpWidget(const AstroSubamApp());
       await tester.pumpAndSettle();
 
-      // Tap Astrologer Role Tab
-      final astroRoleTab = find.text('Astrologer');
-      expect(astroRoleTab, findsOneWidget);
-      await tester.tap(astroRoleTab);
-      await tester.pumpAndSettle();
-
-      // Tap Guruji Sundaramurthy chip
+      // Tap Guruji Sundaramurthy chip (auto-routes to Astrologer Dashboard on unified login)
       final gurujiChip = find.text('9876543210 (Guruji Sundaramurthy)');
       expect(gurujiChip, findsOneWidget);
       await tester.tap(gurujiChip);

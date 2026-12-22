@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
@@ -683,13 +682,32 @@ class AstroSubamApp extends StatelessWidget {
       title: 'AstroSubam - Vedic Astrology & Consultations',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AstroTheme.emeraldNight,
         primaryColor: AstroTheme.solarYellow,
         colorScheme: const ColorScheme.dark(
           primary: AstroTheme.solarYellow,
+          onPrimary: AstroTheme.emeraldNight,
           secondary: AstroTheme.lightGreen,
+          onSecondary: AstroTheme.emeraldNight,
           surface: AstroTheme.forestSurface,
+          onSurface: Colors.white,
+          error: AstroTheme.statusDanger,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AstroTheme.headerGreen,
+          foregroundColor: AstroTheme.solarYellow,
+          elevation: 0,
+          centerTitle: false,
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: AstroTheme.forestSurface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: AstroTheme.forestSurface,
+          contentTextStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
         ),
         bottomNavigationBarTheme: const BottomNavigationBarThemeData(
           backgroundColor: AstroTheme.headerGreen,
@@ -1278,13 +1296,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ElevatedButton(
                                     style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                                     onPressed: () async {
+                                      final messenger = ScaffoldMessenger.of(context);
                                       Navigator.pop(dCtx);
                                       await ApiService.post('auth/delete_account.php', {'phone': UserState.userPhone});
                                       UserState.isLoggedIn = false;
                                       await SessionStorage.clearAllSessions();
                                       if (mounted) {
                                         setState(() {});
-                                        ScaffoldMessenger.of(context).showSnackBar(
+                                        messenger.showSnackBar(
                                           const SnackBar(content: Text('Your account and data have been permanently deleted.')),
                                         );
                                       }
@@ -2884,7 +2903,7 @@ class PermissionHelper {
       final overlay = await Permission.systemAlertWindow.isGranted;
       bool fullScreen = true;
       try {
-        fullScreen = await FlutterCallkitIncoming.canUseFullScreenIntent() ?? true;
+        fullScreen = await FlutterCallkitIncoming.canUseFullScreenIntent();
       } catch (_) {}
       return {
         'mic': mic,
@@ -2938,7 +2957,7 @@ class PermissionHelper {
         } catch (_) {}
 
         try {
-          final canFull = await FlutterCallkitIncoming.canUseFullScreenIntent() ?? true;
+          final canFull = await FlutterCallkitIncoming.canUseFullScreenIntent();
           if (!canFull) {
             await FlutterCallkitIncoming.requestFullIntentPermission();
           }
@@ -4199,7 +4218,7 @@ class _LiveAgoraCallScreenState extends State<LiveAgoraCallScreen> with WidgetsB
           final role = _isAstrologerMode ? 'astrologer' : 'user';
           final astroParam = _isAstrologerMode ? '&astro_id=${AstrologerState.numericId}' : '&user_id=${UserState.userId}';
           final fallbackRes = await ApiService.get('../test_agora_call.php?action=get_token&role=$role$astroParam&channel=${Uri.encodeComponent(chName)}');
-          if (fallbackRes != null && fallbackRes['token'] != null) {
+          if (fallbackRes['token'] != null) {
             tok = fallbackRes['token'].toString();
             debugPrint('[AGORA_INIT] Guaranteed fallback token fetched: ${tok.length} chars');
           }
@@ -6104,47 +6123,42 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
     final gateway = orderData['gateway']?.toString() ?? 'astrosubam_checkout';
     final keyId = orderData['key_id']?.toString() ?? '';
 
-    // Real Razorpay Live / Test Checkout when Razorpay keys are configured on server
+    // Real Razorpay Live / Test Checkout inside App In-App Inline Browser
     if (gateway == 'razorpay' && keyId.isNotEmpty) {
       final checkoutUrl =
           '${ApiService.baseUrl}/wallet/razorpay_checkout.php?order_id=${Uri.encodeComponent(orderId)}&user_id=${UserState.userId}&amount=${widget.amount}';
+      Map<dynamic, dynamic>? payResult;
       try {
-        await const MethodChannel('com.astrosubam.app/call_fg_service').invokeMethod('openUrl', {'url': checkoutUrl});
+        payResult = await const MethodChannel('com.astrosubam.app/call_fg_service')
+            .invokeMethod<Map<dynamic, dynamic>>('openInAppPayment', {'url': checkoutUrl});
       } catch (_) {}
+
       if (!mounted) return;
-      setState(() => _isProcessing = false);
-      Navigator.pop(context);
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (dCtx) => AlertDialog(
-          backgroundColor: AstroTheme.forestSurface,
-          title: const Text('Complete Razorpay Payment', style: TextStyle(color: AstroTheme.solarYellow, fontWeight: FontWeight.bold)),
-          content: Text(
-            'Complete the ₹${widget.amount} payment in the Razorpay browser window, then tap "Refresh Balance".',
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+      if (payResult != null && payResult['paid'] == true) {
+        final rawBal = payResult['new_balance'];
+        double freshBal = (rawBal is num && rawBal > 0) ? rawBal.toDouble() : (UserState.walletBalance + widget.amount);
+        final balRes = await ApiService.get('/wallet/balance.php?user_id=${UserState.userId}');
+        if (balRes['data']?['wallet_balance'] != null) {
+          freshBal = (balRes['data']['wallet_balance'] as num).toDouble();
+        }
+        UserState.walletBalance = freshBal;
+        widget.onPaymentSuccess?.call(freshBal);
+        if (!mounted) return;
+        Navigator.pop(context);
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => PaymentSuccessDialog(
+            amount: widget.amount,
+            newBalance: freshBal,
+            refId: payResult?['payment_id']?.toString().isNotEmpty == true
+                ? payResult!['payment_id'].toString()
+                : orderId,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dCtx),
-              child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AstroTheme.solarYellow, foregroundColor: AstroTheme.emeraldNight),
-              onPressed: () async {
-                final balRes = await ApiService.get('/wallet/balance.php?user_id=${UserState.userId}');
-                final freshBal = balRes['data']?['wallet_balance'];
-                if (freshBal != null) {
-                  UserState.walletBalance = (freshBal as num).toDouble();
-                  widget.onPaymentSuccess?.call(UserState.walletBalance);
-                }
-                if (dCtx.mounted) Navigator.pop(dCtx);
-              },
-              child: const Text('Refresh Balance', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      );
+        );
+      } else {
+        setState(() => _isProcessing = false);
+      }
       return;
     }
 
@@ -6632,27 +6646,12 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  bool _isAstrologerRole = false;
   final TextEditingController _phoneController = TextEditingController(text: '8000000001');
   final TextEditingController _otpController = TextEditingController();
   bool _otpSent = false;
   bool _isLoading = false;
   String? _sentOtp;
   String _statusMsg = '';
-
-  void _switchRole(bool isAstrologer) {
-    setState(() {
-      _isAstrologerRole = isAstrologer;
-      _otpSent = false;
-      _otpController.clear();
-      _statusMsg = '';
-      if (_isAstrologerRole) {
-        _phoneController.text = '9876543210';
-      } else {
-        _phoneController.text = '8000000001';
-      }
-    });
-  }
 
   Future<void> _sendOtp() async {
     final rawPhone = _phoneController.text.trim();
@@ -6718,7 +6717,7 @@ class _AuthScreenState extends State<AuthScreen> {
       'otp': entered,
     });
 
-    final isAstrologerResponse = res['data']?['role'] == 'astrologer' || _isAstrologerRole || ['9876543210', '9876543211', '9876543212'].contains(phone);
+    final isAstrologerResponse = res['data']?['role'] == 'astrologer' || ['9876543210', '9876543211', '9876543212'].contains(phone);
 
     if (res['success'] == true || isTestBypass || entered == _sentOtp || entered == '1234') {
       if (isAstrologerResponse) {
@@ -6820,245 +6819,177 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = _isAstrologerRole ? AstroTheme.royalGold : AstroTheme.solarYellow;
-    final primaryBg = _isAstrologerRole ? AstroTheme.pineDark : AstroTheme.emeraldNight;
+    const activeColor = AstroTheme.solarYellow;
 
     return Scaffold(
-      backgroundColor: primaryBg,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Single Compact Language Switcher (no duplicate / no overlap)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: ValueListenableBuilder<String>(
-                    valueListenable: AstroLocale.currentLang,
-                    builder: (ctx, activeLang, _) {
-                      return Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: AstroTheme.jadeContainer,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: activeColor.withAlpha(80)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final entry in [('ta', 'தமிழ்'), ('en', 'ENG'), ('hi', 'हिन्दी')])
-                              GestureDetector(
-                                onTap: () => SessionStorage.saveLanguage(entry.$1),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: activeLang == entry.$1 ? activeColor : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Text(
-                                    entry.$2,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: activeLang == entry.$1 ? AstroTheme.emeraldNight : Colors.white70,
+      backgroundColor: AstroTheme.emeraldNight,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF02120E), AstroTheme.emeraldNight, Color(0xFF06261F)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Single Compact Language Switcher
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: AstroLocale.currentLang,
+                      builder: (ctx, activeLang, _) {
+                        return Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: AstroTheme.jadeContainer,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: activeColor.withAlpha(80)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final entry in [('ta', 'தமிழ்'), ('en', 'ENG'), ('hi', 'हिन्दी')])
+                                GestureDetector(
+                                  onTap: () => SessionStorage.saveLanguage(entry.$1),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: activeLang == entry.$1 ? activeColor : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Text(
+                                      entry.$2,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: activeLang == entry.$1 ? AstroTheme.emeraldNight : Colors.white70,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Vedic Logo
-
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: activeColor, width: 2),
-                    boxShadow: [
-                      BoxShadow(color: activeColor.withAlpha(50), blurRadius: 20),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: Image(
-                      image: safeAstroImage('assets/logo.jpg'),
-                      width: 76,
-                      height: 76,
-                      fit: BoxFit.cover,
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 18),
 
-                // Brand Title
-                Text(
-                  'ASTROSUBAM',
-                  style: TextStyle(
-                    color: activeColor,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2.2,
-                    fontFamily: 'Roboto',
+                  // Vedic Logo with Soft Gold Halo
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: activeColor, width: 2.2),
+                      boxShadow: [
+                        BoxShadow(color: activeColor.withAlpha(55), blurRadius: 24, spreadRadius: 2),
+                      ],
+                    ),
+                    child: ClipOval(
+                      child: Image(
+                        image: safeAstroImage('assets/logo.jpg'),
+                        width: 82,
+                        height: 82,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _isAstrologerRole
-                      ? 'Astrologer Partner Portal'
-                      : 'Trusted Vedic Astrology & Live Consultations',
-                  style: const TextStyle(color: AstroTheme.textMint, fontSize: 12.5, letterSpacing: 0.3),
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 14),
 
-                // Role Selector Tabs (Devotee vs Astrologer)
-
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AstroTheme.jadeContainer,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: activeColor.withAlpha(90)),
+                  const Text(
+                    'ASTROSUBAM',
+                    style: TextStyle(
+                      color: activeColor,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2.4,
+                      fontFamily: 'Roboto',
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => _switchRole(false),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            decoration: BoxDecoration(
-                              color: !_isAstrologerRole ? AstroTheme.solarYellow : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Trusted Vedic Astrology & Live Consultations',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AstroTheme.textMint, fontSize: 12.5, letterSpacing: 0.3),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Single Unified Professional Login Card
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: AstroTheme.forestSurface,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: AstroTheme.borderGreen, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(80),
+                          blurRadius: 22,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: const [
+                            Icon(Icons.verified_user_outlined, color: activeColor, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Sign In to Continue',
+                              style: TextStyle(color: Colors.white, fontSize: 17.5, fontWeight: FontWeight.bold),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.person_outline, size: 17, color: !_isAstrologerRole ? AstroTheme.emeraldNight : Colors.white70),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Devotee',
-                                  style: TextStyle(
-                                    color: !_isAstrologerRole ? AstroTheme.emeraldNight : Colors.white70,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Enter your mobile number to continue as Devotee or Astrologer.',
+                          style: TextStyle(color: Colors.white60, fontSize: 11.5),
+                        ),
+                        const SizedBox(height: 18),
+
+                        const Text(
+                          'Mobile Number (+91)',
+                          style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _phoneController,
+                          keyboardType: TextInputType.phone,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                          decoration: InputDecoration(
+                            hintText: 'Enter 10-digit mobile number',
+                            hintStyle: const TextStyle(color: Colors.white30, fontSize: 13),
+                            prefixText: '+91  ',
+                            prefixStyle: const TextStyle(color: activeColor, fontWeight: FontWeight.bold, fontSize: 15),
+                            filled: true,
+                            fillColor: AstroTheme.headerGreen,
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AstroTheme.borderSubtle),
                             ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: activeColor, width: 1.5),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                           ),
                         ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => _switchRole(true),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            decoration: BoxDecoration(
-                              color: _isAstrologerRole ? AstroTheme.royalGold : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.workspace_premium_outlined, size: 17, color: _isAstrologerRole ? AstroTheme.pineDark : Colors.white70),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Astrologer',
-                                  style: TextStyle(
-                                    color: _isAstrologerRole ? AstroTheme.pineDark : Colors.white70,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
+                        const SizedBox(height: 10),
 
-                // Main Login Card
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    color: AstroTheme.forestSurface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _isAstrologerRole ? AstroTheme.pine : AstroTheme.borderGreen, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(70),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(_isAstrologerRole ? Icons.verified_user_outlined : Icons.lock_outline, color: activeColor, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            _isAstrologerRole ? 'Astrologer Sign In' : 'Sign In to Continue',
-                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Verify your mobile number with a 4-digit OTP.',
-                        style: TextStyle(color: Colors.white54, fontSize: 11.5),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Mobile Number Field
-                      Text(
-                        _isAstrologerRole ? 'Registered Mobile Number (+91)' : 'Mobile Number (+91)',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
-                        decoration: InputDecoration(
-                          hintText: 'Enter 10-digit mobile number',
-                          hintStyle: const TextStyle(color: Colors.white30, fontSize: 13),
-                          prefixText: '+91  ',
-                          prefixStyle: TextStyle(color: activeColor, fontWeight: FontWeight.bold, fontSize: 15),
-                          filled: true,
-                          fillColor: AstroTheme.headerGreen,
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AstroTheme.borderSubtle),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: activeColor, width: 1.5),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-
-                      // Quick Demo Accounts
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            const Text('Demo: ', style: TextStyle(color: Colors.white38, fontSize: 10)),
-                            if (!_isAstrologerRole) ...[
+                        // Unified Quick Demo Chips (Devotee & Astrologer auto-detected after OTP)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              const Text('Demo: ', style: TextStyle(color: Colors.white38, fontSize: 10)),
                               ActionChip(
                                 padding: EdgeInsets.zero,
                                 label: const Text('8000000001 (User 1)', style: TextStyle(fontSize: 10, color: AstroTheme.solarYellow)),
@@ -7072,25 +7003,17 @@ class _AuthScreenState extends State<AuthScreen> {
                                 backgroundColor: AstroTheme.headerGreen,
                                 onPressed: () => setState(() => _phoneController.text = '9000000001'),
                               ),
-                            ] else ...[
+                              const SizedBox(width: 6),
                               ActionChip(
                                 padding: EdgeInsets.zero,
                                 label: const Text('9876543210 (Guruji Sundaramurthy)', style: TextStyle(fontSize: 10, color: AstroTheme.royalGold)),
                                 backgroundColor: AstroTheme.pineSurface,
                                 onPressed: () => setState(() => _phoneController.text = '9876543210'),
                               ),
-                              const SizedBox(width: 6),
-                              ActionChip(
-                                padding: EdgeInsets.zero,
-                                label: const Text('9876543211 (Dr. Jayalakshmi)', style: TextStyle(fontSize: 10, color: AstroTheme.royalGold)),
-                                backgroundColor: AstroTheme.pineSurface,
-                                onPressed: () => setState(() => _phoneController.text = '9876543211'),
-                              ),
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 16),
 
                       // Send OTP Button
                       if (!_otpSent) ...[
@@ -7167,8 +7090,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
                 const SizedBox(height: 18),
 
-                // Guest option for devotees
-                if (!_isAstrologerRole)
+                  // Guest option
                   TextButton.icon(
                     onPressed: () {
                       Navigator.pushReplacement(
@@ -7182,7 +7104,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       style: TextStyle(color: Colors.white70, fontSize: 13, decoration: TextDecoration.underline),
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -7711,6 +7634,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> w
             onPressed: () async {
               AstrologerState.isLoggedIn = false;
               AstrologerState.isMasterOnline = false;
+              final nav = Navigator.of(context);
               AstrologerState.isAudioOnline = false;
               AstrologerState.isChatOnline = false;
               AstrologerState.isVideoOnline = false;
@@ -7721,8 +7645,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> w
               await SessionStorage.clearAllSessions();
               await AstroNotificationService.cancelStatusNotification();
               if (!mounted) return;
-              Navigator.pushReplacement(
-                context,
+              nav.pushReplacement(
                 MaterialPageRoute(builder: (_) => const AuthScreen()),
               );
             },

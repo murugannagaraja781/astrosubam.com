@@ -48,6 +48,13 @@ function launchRzp() {
     name: 'AstroSubam',
     description: 'Wallet Recharge',
     order_id: <?= json_encode($orderId) ?>,
+    modal: {
+      ondismiss: function () {
+        if (window.AndroidPayment && typeof window.AndroidPayment.onCancel === 'function') {
+          window.AndroidPayment.onCancel();
+        }
+      }
+    },
     handler: async function (resp) {
       document.getElementById('status').textContent = 'Verifying payment...';
       var vRes = await fetch('razorpay_verify.php', {
@@ -64,8 +71,11 @@ function launchRzp() {
       });
       var vJson = await vRes.json();
       if (vJson.ok) {
-        document.getElementById('status').textContent = '✅ Payment Successful! New Wallet Balance: ₹' + vJson.data.new_balance + '. You can return to the AstroSubam app now.';
+        document.getElementById('status').textContent = '✅ Payment Successful! New Wallet Balance: ₹' + vJson.data.new_balance + '.';
         document.getElementById('payBtn').style.display = 'none';
+        if (window.AndroidPayment && typeof window.AndroidPayment.onSuccess === 'function') {
+          window.AndroidPayment.onSuccess(Number(vJson.data.new_balance), String(resp.razorpay_payment_id || ''));
+        }
       } else {
         document.getElementById('status').textContent = '❌ Verification failed: ' + (vJson.message || 'Unknown error');
       }
