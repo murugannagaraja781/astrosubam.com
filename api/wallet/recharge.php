@@ -10,8 +10,8 @@ $userId = $user['user_id'] ?? (int)($input['user_id'] ?? 0);
 $amount = (float)($input['amount'] ?? 0);
 $refId = trim($input['reference_id'] ?? ('PAY_' . time() . '_' . mt_rand(100, 999)));
 
-if ($userId <= 0 || $amount < 50) {
-    Response::json(false, 'Minimum recharge amount is ₹50.', null, 400);
+if ($userId <= 0 || $amount < 1) {
+    Response::json(false, 'Minimum recharge amount is ₹1.', null, 400);
 }
 
 $db = getDb();
