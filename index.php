@@ -255,10 +255,15 @@ try {
                     </div>
                 </button>
 
-                <button onclick="handleUserNavClick()" id="btn-user-auth" class="bg-[#0B4A41] hover:bg-[#083831] text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                <button onclick="openAuthModal()" id="btn-user-auth" class="bg-[#0B4A41] hover:bg-[#083831] text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
                     <i data-lucide="user" class="w-4 h-4 text-amber-300"></i>
-                    <span id="user-display-name" data-i18n="nav_login">உள்நுழைக</span>
+                    <span data-i18n="nav_login">உள்நுழைக</span>
                 </button>
+
+                <div id="nav-user-badge" style="display:none;" class="items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold">
+                    <i data-lucide="user" class="w-4 h-4 text-[#0B4A41]"></i>
+                    <span id="user-display-name"></span>
+                </div>
 
                 <button onclick="logoutWebUser()" id="btn-user-logout" title="Logout / வெளியேறு" style="display:none;" class="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 text-xs font-bold items-center gap-1 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -286,10 +291,14 @@ try {
             <a href="#astrologers" onclick="toggleMobileMenu()" class="block py-2 font-semibold hover:text-[#0B4A41]" data-i18n="nav_astrologers">ஜோதிடர்கள் பட்டியல்</a>
             <a href="#panchangam" onclick="toggleMobileMenu()" class="block py-2 font-semibold hover:text-[#0B4A41]" data-i18n="nav_panchangam">இன்றைய பஞ்சாங்கம் & ராசிபலன்</a>
             <a href="kundli_chart.php" onclick="toggleMobileMenu()" class="block py-2 font-semibold text-amber-700">ராசிக்கட்டம் (Rasi &amp; Navamsa Kattam)</a>
-            <button onclick="toggleMobileMenu(); handleUserNavClick();" class="w-full text-left py-2 text-[#0B4A41] font-bold flex items-center gap-2 border-y border-slate-100">
+            <button onclick="toggleMobileMenu(); openAuthModal();" id="mobile-login-btn" class="w-full text-left py-2 text-[#0B4A41] font-bold flex items-center gap-2 border-y border-slate-100">
                 <i data-lucide="user" class="w-4 h-4"></i>
-                <span id="mobile-user-display-name" data-i18n="nav_login">Sign In</span>
+                <span data-i18n="nav_login">Sign In</span>
             </button>
+            <div id="mobile-user-badge" style="display:none;" class="w-full text-left py-2 text-[#0B4A41] font-bold items-center gap-2 border-y border-slate-100">
+                <i data-lucide="user" class="w-4 h-4"></i>
+                <span id="mobile-user-display-name"></span>
+            </div>
             <button onclick="toggleMobileMenu(); logoutWebUser();" id="mobile-logout-btn" style="display:none;" class="w-full text-left py-2 text-red-600 font-bold items-center gap-2 border-b border-slate-100">
                 <i data-lucide="log-out" class="w-4 h-4"></i>
                 <span>Logout / வெளியேறு</span>
@@ -1021,15 +1030,25 @@ try {
 
         // Update User Profile & Logout Button UI in Navbar
         function updateUserUI() {
+            const loginBtn = document.getElementById('btn-user-auth');
+            const mobLoginBtn = document.getElementById('mobile-login-btn');
+            const userBadge = document.getElementById('nav-user-badge');
+            const mobUserBadge = document.getElementById('mobile-user-badge');
             const userElem = document.getElementById('user-display-name');
             const mobUserElem = document.getElementById('mobile-user-display-name');
             const logoutBtn = document.getElementById('btn-user-logout');
             const mobLogoutBtn = document.getElementById('mobile-logout-btn');
-            const name = AppState.isLoggedIn && AppState.userName ? AppState.userName : 'உள்நுழைக';
-            if (userElem) userElem.innerText = name;
-            if (mobUserElem) mobUserElem.innerText = name === 'உள்நுழைக' ? 'பக்தர் உள்நுழைவு (Login)' : name;
-            if (logoutBtn) logoutBtn.style.display = AppState.isLoggedIn ? 'inline-flex' : 'none';
-            if (mobLogoutBtn) mobLogoutBtn.style.display = AppState.isLoggedIn ? 'flex' : 'none';
+            const isLoggedIn = !!AppState.isLoggedIn;
+            const displayName = (AppState.userName || AppState.userPhone || 'Devotee').trim();
+
+            if (loginBtn) loginBtn.style.display = isLoggedIn ? 'none' : 'inline-flex';
+            if (mobLoginBtn) mobLoginBtn.style.display = isLoggedIn ? 'none' : 'flex';
+            if (userBadge) userBadge.style.display = isLoggedIn ? 'inline-flex' : 'none';
+            if (mobUserBadge) mobUserBadge.style.display = isLoggedIn ? 'flex' : 'none';
+            if (userElem) userElem.innerText = isLoggedIn ? displayName : '';
+            if (mobUserElem) mobUserElem.innerText = isLoggedIn ? displayName : '';
+            if (logoutBtn) logoutBtn.style.display = isLoggedIn ? 'inline-flex' : 'none';
+            if (mobLogoutBtn) mobLogoutBtn.style.display = isLoggedIn ? 'flex' : 'none';
         }
         updateUserUI();
         if (AppState.isLoggedIn) { fetchWebWalletBalance(); }
@@ -1235,6 +1254,7 @@ try {
                 }
             });
 
+            if (typeof updateUserUI === 'function') updateUserUI();
             if (window.lucide) lucide.createIcons();
         }
 
@@ -1299,7 +1319,8 @@ try {
                             }
                         }
                     });
-                    if (window.lucide) lucide.createIcons();
+                    if (typeof updateUserUI === 'function') updateUserUI();
+            if (window.lucide) lucide.createIcons();
                 }
             } catch (e) {}
         }
@@ -2247,7 +2268,8 @@ try {
                         }
                     } catch (_) {}
                     document.getElementById('web-kundali-result').classList.remove('hidden');
-                    if (window.lucide) lucide.createIcons();
+                    if (typeof updateUserUI === 'function') updateUserUI();
+            if (window.lucide) lucide.createIcons();
                 } else {
                     alert(json.message || 'Unable to generate Kundali.');
                 }
@@ -2384,7 +2406,8 @@ try {
                 if (submitBtn) {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக &amp; ஆலோசனை பெறுக';
-                    if (window.lucide) lucide.createIcons();
+                    if (typeof updateUserUI === 'function') updateUserUI();
+            if (window.lucide) lucide.createIcons();
                 }
             }
         }
