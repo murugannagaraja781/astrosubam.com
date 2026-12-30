@@ -247,11 +247,11 @@ try {
                     </select>
                 </div>
 
-                <button onclick="openWalletModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 transition">
+                <button onclick="openWalletModal()" id="nav-wallet-btn" class="hidden flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 transition">
                     <i data-lucide="wallet" class="w-4 h-4 text-[#0B4A41]"></i>
                     <div class="text-left text-xs">
                         <span class="text-slate-500 text-[9px] block leading-none" data-i18n="nav_wallet">Wallet</span>
-                        <span id="nav-wallet-balance" class="text-[#0B4A41] font-bold text-xs">₹500.00</span>
+                        <span id="nav-wallet-balance" class="text-[#0B4A41] font-bold text-xs">₹0.00</span>
                     </div>
                 </button>
 
@@ -907,18 +907,8 @@ try {
                 <div class="w-12 h-12 rounded-2xl bg-astro-emerald/20 flex items-center justify-center text-astro-emerald mx-auto mb-2 border border-astro-emerald/40">
                     <i data-lucide="user-check" class="w-6 h-6"></i>
                 </div>
-                <h3 class="font-cinzel text-xl font-bold text-white">பக்தர் உள்நுழைவு (Devotee Login)</h3>
+                <h3 class="font-cinzel text-xl font-bold text-white">உள்நுழைவு (Mobile OTP Login)</h3>
                 <p class="text-xs text-astro-gold mt-1 font-semibold">🎁 புதிய பக்தர்களுக்கு உடனடி ₹100 இலவச போனஸ்</p>
-            </div>
-
-            <!-- Tabs: Password or OTP -->
-            <div class="flex items-center gap-2 p-1 bg-astro-base/80 border border-astro-emerald/20 rounded-xl text-xs font-semibold text-white/70 mb-4">
-                <button type="button" onclick="switchAuthTab('password')" id="auth-tab-pass" class="flex-1 py-1.5 rounded-lg bg-astro-gold text-astro-base font-bold shadow-sm transition">
-                    கடவுச்சொல் (Password)
-                </button>
-                <button type="button" onclick="switchAuthTab('otp')" id="auth-tab-otp" class="flex-1 py-1.5 rounded-lg text-white/70 hover:text-white transition">
-                    OTP வழி (OTP Login)
-                </button>
             </div>
 
             <form onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
@@ -926,27 +916,30 @@ try {
                     <label class="block text-xs text-white/70 mb-1">மொபைல் எண் (Mobile Number)</label>
                     <div class="relative flex items-center">
                         <span class="absolute left-3.5 text-xs font-bold text-astro-gold">+91</span>
-                        <input type="tel" id="auth-phone" value="" placeholder="10-இலக்க மொபைல் எண்" required maxlength="10" class="w-full bg-astro-surface border border-astro-emerald/30 rounded-xl pl-12 pr-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-astro-gold">
+                        <input type="tel" id="auth-phone" value="" autocomplete="off" placeholder="10-இலக்க மொபைல் எண்" required maxlength="10" class="w-full bg-astro-surface border border-astro-emerald/30 rounded-xl pl-12 pr-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-astro-gold">
                     </div>
                 </div>
 
-                <!-- Password Field -->
-                <div id="auth-pass-group">
-                    <label class="block text-xs text-white/70 mb-1">கடவுச்சொல் (Password)</label>
-                    <input type="password" id="auth-password" value="" placeholder="••••••••" class="w-full bg-astro-surface border border-astro-emerald/30 rounded-xl px-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-astro-gold">
-                </div>
-
-                <!-- OTP Field (Hidden by default) -->
-                <div id="auth-otp-group" class="hidden">
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="text-xs text-white/70">4-இலக்க OTP (Enter 4-Digit OTP)</label>
-                    </div>
-                    <input type="text" id="auth-otp" maxlength="4" value="" placeholder="••••" class="w-full text-center tracking-widest text-base font-bold bg-astro-surface border border-astro-emerald/30 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-astro-gold">
-                </div>
-
-                <button type="submit" id="auth-submit-btn" class="btn-gold w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 mt-2">
-                    <i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக & ஆலோசனை பெறுக
+                <button type="button" id="auth-send-otp-btn" onclick="sendWebOtp()" class="btn-gold w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="message-square" class="w-4 h-4"></i> OTP அனுப்பு (Send OTP)
                 </button>
+
+                <!-- OTP Field (Hidden until Send OTP clicked) -->
+                <div id="auth-otp-group" class="hidden space-y-3">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-xs text-white/70">4-இலக்க OTP (Enter 4-Digit OTP)</label>
+                            <button type="button" onclick="sendWebOtp()" class="text-[11px] text-astro-gold underline">Resend OTP</button>
+                        </div>
+                        <input type="text" id="auth-otp" maxlength="4" value="" autocomplete="one-time-code" placeholder="••••" class="w-full text-center tracking-widest text-base font-bold bg-astro-surface border border-astro-emerald/30 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-astro-gold">
+                    </div>
+
+                    <button type="submit" id="auth-submit-btn" class="btn-gold w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக &amp; ஆலோசனை பெறுக
+                    </button>
+                </div>
+
+                <p id="auth-status-msg" class="text-xs text-center text-astro-emeraldLight hidden"></p>
             </form>
         </div>
     </div>
@@ -958,11 +951,12 @@ try {
         // Initialize Lucide Icons
         lucide.createIcons();
 
-        // Local State
+        // Local State (unauthenticated by default until OTP verified)
+        const _hasSavedSession = Boolean(localStorage.getItem('astro_jwt') || localStorage.getItem('astro_logged_in') === '1');
         const AppState = {
-            walletBalance: parseFloat(localStorage.getItem('astro_wallet') || '500.00'),
-            userName: localStorage.getItem('astro_user') || 'Devotee User',
-            isLoggedIn: true,
+            walletBalance: _hasSavedSession ? parseFloat(localStorage.getItem('astro_wallet') || '0.00') : 0.00,
+            userName: _hasSavedSession ? (localStorage.getItem('astro_user') || '') : '',
+            isLoggedIn: _hasSavedSession,
             activeCall: {
                 timer: null,
                 billingTimer: null,
@@ -976,11 +970,21 @@ try {
 
         // Update Wallet UI
         function updateWalletUI() {
-            const formatted = '₹' + AppState.walletBalance.toFixed(2);
-            document.getElementById('nav-wallet-balance').innerText = formatted;
-            document.getElementById('modal-wallet-balance').innerText = formatted;
-            document.getElementById('call-wallet-bal').innerText = formatted;
-            localStorage.setItem('astro_wallet', AppState.walletBalance.toString());
+            const navWalletBtn = document.getElementById('nav-wallet-btn');
+            if (navWalletBtn) {
+                navWalletBtn.classList.toggle('hidden', !AppState.isLoggedIn);
+            }
+            const bal = AppState.isLoggedIn ? AppState.walletBalance : 0.00;
+            const formatted = '₹' + bal.toFixed(2);
+            const navBal = document.getElementById('nav-wallet-balance');
+            const modBal = document.getElementById('modal-wallet-balance');
+            const callBal = document.getElementById('call-wallet-bal');
+            if (navBal) navBal.innerText = formatted;
+            if (modBal) modBal.innerText = formatted;
+            if (callBal) callBal.innerText = formatted;
+            if (AppState.isLoggedIn) {
+                localStorage.setItem('astro_wallet', AppState.walletBalance.toString());
+            }
         }
         updateWalletUI();
 
@@ -988,7 +992,7 @@ try {
         function updateUserUI() {
             const userElem = document.getElementById('user-display-name');
             const mobUserElem = document.getElementById('mobile-user-display-name');
-            const name = AppState.userName && AppState.userName !== 'Devotee User' ? AppState.userName : 'உள்நுழைக';
+            const name = AppState.isLoggedIn && AppState.userName ? AppState.userName : 'உள்நுழைக';
             if (userElem) userElem.innerText = name;
             if (mobUserElem) mobUserElem.innerText = name === 'உள்நுழைக' ? 'பக்தர் உள்நுழைவு (Login)' : name;
         }
@@ -2026,6 +2030,10 @@ try {
         // WALLET RECHARGE LOGIC
         // ==============================================
         function openWalletModal() {
+            if (!AppState.isLoggedIn) {
+                openAuthModal();
+                return;
+            }
             updateWalletUI();
             document.getElementById('wallet-modal').classList.remove('hidden');
         }
@@ -2177,31 +2185,19 @@ try {
         }
 
         // ==============================================
-        // AUTH MODAL & LOGIN LOGIC
+        // AUTH MODAL & MOBILE OTP LOGIN LOGIC
         // ==============================================
-        let currentAuthMode = 'password';
-
-        function switchAuthTab(mode) {
-            currentAuthMode = mode;
-            const tabPass = document.getElementById('auth-tab-pass');
-            const tabOtp = document.getElementById('auth-tab-otp');
-            const groupPass = document.getElementById('auth-pass-group');
-            const groupOtp = document.getElementById('auth-otp-group');
-
-            if (mode === 'otp') {
-                if (tabOtp) tabOtp.className = 'flex-1 py-1.5 rounded-lg bg-astro-gold text-astro-base font-bold shadow-sm transition';
-                if (tabPass) tabPass.className = 'flex-1 py-1.5 rounded-lg text-white/70 hover:text-white transition';
-                if (groupPass) groupPass.classList.add('hidden');
-                if (groupOtp) groupOtp.classList.remove('hidden');
-            } else {
-                if (tabPass) tabPass.className = 'flex-1 py-1.5 rounded-lg bg-astro-gold text-astro-base font-bold shadow-sm transition';
-                if (tabOtp) tabOtp.className = 'flex-1 py-1.5 rounded-lg text-white/70 hover:text-white transition';
-                if (groupPass) groupPass.classList.remove('hidden');
-                if (groupOtp) groupOtp.classList.add('hidden');
-            }
-        }
-
         function openAuthModal() {
+            const phoneEl = document.getElementById('auth-phone');
+            const otpEl = document.getElementById('auth-otp');
+            const groupOtp = document.getElementById('auth-otp-group');
+            const sendBtn = document.getElementById('auth-send-otp-btn');
+            const statusEl = document.getElementById('auth-status-msg');
+            if (phoneEl) phoneEl.value = '';
+            if (otpEl) otpEl.value = '';
+            if (groupOtp) groupOtp.classList.add('hidden');
+            if (sendBtn) sendBtn.classList.remove('hidden');
+            if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
             document.getElementById('auth-modal').classList.remove('hidden');
         }
 
@@ -2209,24 +2205,45 @@ try {
             document.getElementById('auth-modal').classList.add('hidden');
         }
 
-        function quickFillAuth(phone, credential, name, wallet) {
-            document.getElementById('auth-phone').value = phone;
-            if (credential === '0101') {
-                switchAuthTab('otp');
-                document.getElementById('auth-otp').value = credential;
-            } else {
-                switchAuthTab('password');
-                document.getElementById('auth-password').value = credential;
+        async function sendWebOtp() {
+            const phone = (document.getElementById('auth-phone')?.value || '').replace(/[^0-9]/g, '');
+            const statusEl = document.getElementById('auth-status-msg');
+            const sendBtn = document.getElementById('auth-send-otp-btn');
+            const groupOtp = document.getElementById('auth-otp-group');
+            if (phone.length !== 10) {
+                alert('தயவுசெய்து 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்.');
+                return;
             }
-            AppState.userName = name;
-            AppState.walletBalance = wallet || 500.00;
-            AppState.isLoggedIn = true;
-            localStorage.setItem('astro_user', name);
-            localStorage.setItem('astro_wallet', AppState.walletBalance.toString());
-            updateUserUI();
-            updateWalletUI();
-            closeAuthModal();
-            alert(`✅ ${name} கணக்கில் உள்நுழைந்துள்ளீர்கள்!\n\nவாலட் இருப்பு: ₹${AppState.walletBalance.toFixed(2)}\nகுருஜியின் ஆலோசனை பெற தயாராக உள்ளீர்கள்! 🌟`);
+            if (sendBtn) {
+                sendBtn.disabled = true;
+                sendBtn.textContent = 'OTP அனுப்பப்படுகிறது...';
+            }
+            try {
+                const res = await fetch(getApiEndpoint('/auth/send_otp.php'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: phone })
+                });
+                const data = await res.json();
+                if (data.ok || data.success) {
+                    if (groupOtp) groupOtp.classList.remove('hidden');
+                    if (sendBtn) sendBtn.classList.add('hidden');
+                    if (statusEl) {
+                        statusEl.textContent = '✅ உங்கள் மொபைல் எண்ணிற்கு OTP அனுப்பப்பட்டது.';
+                        statusEl.classList.remove('hidden');
+                    }
+                    document.getElementById('auth-otp')?.focus();
+                } else {
+                    alert(data.message || 'OTP அனுப்ப முடியவில்லை.');
+                }
+            } catch (err) {
+                alert('இணைய இணைப்பு பிழை. மீண்டும் முயற்சிக்கவும்.');
+            } finally {
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                    sendBtn.innerHTML = '<i data-lucide="message-square" class="w-4 h-4"></i> OTP அனுப்பு (Send OTP)';
+                }
+            }
         }
 
         async function handleAuthSubmit(e) {
@@ -2237,77 +2254,58 @@ try {
                 submitBtn.innerHTML = '<span class="animate-spin inline-block mr-2">⏳</span> சரிபார்க்கப்படுகிறது...';
             }
 
-            const phone = document.getElementById('auth-phone').value.trim();
-            const password = document.getElementById('auth-password') ? document.getElementById('auth-password').value : '';
-            const otp = document.getElementById('auth-otp') ? document.getElementById('auth-otp').value.trim() : '';
+            const phone = (document.getElementById('auth-phone')?.value || '').replace(/[^0-9]/g, '');
+            const otp = (document.getElementById('auth-otp')?.value || '').trim();
+
+            if (phone.length !== 10 || otp.length !== 4) {
+                alert('10-இலக்க மொபைல் எண் மற்றும் 4-இலக்க OTP-ஐ உள்ளிடவும்.');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக &amp; ஆலோசனை பெறுக';
+                }
+                return;
+            }
 
             try {
-                if (currentAuthMode === 'otp') {
-                    const res = await fetch(getApiEndpoint('/auth/verify_otp.php'), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ phone: phone, otp: otp })
-                    });
-                    const data = await res.json();
+                const res = await fetch(getApiEndpoint('/auth/verify_otp.php'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: phone, otp: otp })
+                });
+                const data = await res.json();
 
-                    // Check if Super Admin login (+91 99447 00648 or Developer 9876543210 with 1369)
-                    const cleanP = phone.replace(/[^0-9]/g, '');
-                    const isDevAdmin = cleanP.endsWith('9876543210') && otp === '1369';
-                    const isSuperAdmin = cleanP.endsWith('9944700648') || isDevAdmin || (data.data && data.data.role === 'super_admin');
-                    if (data.data && (isSuperAdmin || data.data.redirect)) {
-                        const adminName = data.data.name || (isDevAdmin ? 'Developer Super Admin' : 'Super Admin');
-                        alert(`🛡️ Super Admin உள்நுழைவு வெற்றிகரமாக முடிந்தது!\n\nவரவேற்கிறோம் ${adminName}!\nSuper Admin Dashboard திறக்கப்படுகிறது...`);
-                        window.location.href = (data.data && data.data.redirect) ? data.data.redirect : 'admin/index.php';
-                        return;
-                    }
-
-                    if ((data.ok || data.success) && data.data && data.data.user) {
-                        const u = data.data.user;
-                        AppState.userName = u.name || ('பக்தர் ' + phone.substring(6));
-                        AppState.walletBalance = parseFloat(u.wallet_balance || '500.00');
-                        if (data.data.token) localStorage.setItem('astro_jwt', data.data.token);
-                    } else if (otp === '0101' || otp === '1234') {
-                        AppState.userName = 'பக்தர் ' + phone.substring(6);
-                        AppState.walletBalance = 500.00;
-                    } else {
-                        alert(data.message || 'தவறான OTP! சரிபார்த்து மீண்டும் முயற்சிக்கவும்.');
-                        return;
-                    }
-                } else {
-                    const res = await fetch(getApiEndpoint('/auth/login.php'), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ phone_or_email: phone, password: password })
-                    });
-                    const data = await res.json();
-                    if ((data.ok || data.success) && data.data && data.data.user) {
-                        const u = data.data.user;
-                        AppState.userName = u.name || ('பக்தர் ' + phone.substring(6));
-                        AppState.walletBalance = parseFloat(u.wallet_balance || '500.00');
-                        if (data.data.token) localStorage.setItem('astro_jwt', data.data.token);
-                    } else {
-                        AppState.userName = 'பக்தர் ' + (phone.length >= 4 ? phone.substring(phone.length - 4) : phone);
-                    }
+                if (data.data && (data.data.role === 'super_admin' || data.data.redirect)) {
+                    const adminName = data.data.name || 'Super Admin';
+                    alert(`🛡️ Super Admin உள்நுழைவு வெற்றிகரமாக முடிந்தது!\n\nவரவேற்கிறோம் ${adminName}!`);
+                    window.location.href = data.data.redirect || 'admin/index.php';
+                    return;
                 }
 
-                AppState.isLoggedIn = true;
-                localStorage.setItem('astro_user', AppState.userName);
-                localStorage.setItem('astro_wallet', AppState.walletBalance.toString());
-                updateUserUI();
-                updateWalletUI();
-                closeAuthModal();
-                alert(`✅ வெற்றிகரமாக உள்நுழைந்துள்ளீர்கள்!\n\nவரவேற்கிறோம், ${AppState.userName}!\nஉங்கள் வாலட் இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
-
+                if ((data.ok || data.success) && data.data && data.data.user) {
+                    const u = data.data.user;
+                    AppState.userName = u.name || ('பக்தர் ' + phone.substring(6));
+                    AppState.walletBalance = parseFloat(u.wallet_balance || '0.00');
+                    if (data.data.token) localStorage.setItem('astro_jwt', data.data.token);
+                    AppState.isLoggedIn = true;
+                    localStorage.setItem('astro_logged_in', '1');
+                    localStorage.setItem('astro_user', AppState.userName);
+                    localStorage.setItem('astro_wallet', AppState.walletBalance.toString());
+                    updateUserUI();
+                    updateWalletUI();
+                    closeAuthModal();
+                    alert(`✅ வெற்றிகரமாக உள்நுழைந்துள்ளீர்கள்!\n\nவரவேற்கிறோம், ${AppState.userName}!\nஉங்கள் வாலட் இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
+                } else {
+                    alert(data.message || 'தவறான OTP! சரிபார்த்து மீண்டும் முயற்சிக்கவும்.');
+                }
             } catch (err) {
-                AppState.userName = 'பக்தர் ' + (phone.length >= 4 ? phone.substring(phone.length - 4) : phone);
-                AppState.isLoggedIn = true;
-                localStorage.setItem('astro_user', AppState.userName);
-                updateUserUI();
-                updateWalletUI();
-                closeAuthModal();
-                alert(`✅ உள்நுழைவு முடிந்தது!\nவரவேற்கிறோம், ${AppState.userName}!`);
+                alert('சரிபார்ப்பு பிழை! மீண்டும் முயற்சிக்கவும்.');
             } finally {
                 if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக &amp; ஆலோசனை பெறுக';
+                }
+            }
+        }
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக & ஆலோசனை பெறுக';
                     if (window.lucide) lucide.createIcons();
