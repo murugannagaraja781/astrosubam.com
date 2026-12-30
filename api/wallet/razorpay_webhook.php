@@ -18,14 +18,15 @@ $rawBody = file_get_contents('php://input') ?: '';
 $sigHeader = $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'] ?? '';
 $webhookSecret = trim((string)Settings::get('razorpay_webhook_secret', Env::get('RAZORPAY_WEBHOOK_SECRET', '')));
 
-if ($webhookSecret !== '') {
-    if ($sigHeader === '') {
-        Response::json(false, 'Missing X-Razorpay-Signature header.', null, 400);
-    }
-    $expected = hash_hmac('sha256', $rawBody, $webhookSecret);
-    if (!hash_equals($expected, $sigHeader)) {
-        Response::json(false, 'Invalid Razorpay webhook signature.', null, 400);
-    }
+if ($webhookSecret === '') {
+    Response::json(false, 'Webhook secret is not configured; unsigned webhooks are rejected.', null, 403);
+}
+if ($sigHeader === '') {
+    Response::json(false, 'Missing X-Razorpay-Signature header.', null, 400);
+}
+$expected = hash_hmac('sha256', $rawBody, $webhookSecret);
+if (!hash_equals($expected, $sigHeader)) {
+    Response::json(false, 'Invalid Razorpay webhook signature.', null, 400);
 }
 
 $payload = json_decode($rawBody, true);

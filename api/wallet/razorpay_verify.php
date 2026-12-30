@@ -10,7 +10,7 @@ require_once __DIR__ . '/../../helpers/Settings.php';
 $user = JWT::getAuthUser();
 $input = Response::getJsonInput();
 
-$userId = (int)($user['user_id'] ?? ($input['user_id'] ?? 0));
+$userId = $user ? (int)$user['user_id'] : (int)($input['user_id'] ?? 0);
 $amount = (float)($input['amount'] ?? 0);
 $orderId = trim((string)($input['razorpay_order_id'] ?? ($input['order_id'] ?? '')));
 $paymentId = trim((string)($input['razorpay_payment_id'] ?? ($input['reference_id'] ?? '')));
@@ -28,6 +28,7 @@ if (empty($paymentId)) {
 $keyId = trim((string)Settings::get('razorpay_key_id', ''));
 $keySecret = trim((string)Settings::get('razorpay_key_secret', ''));
 $hasLiveOrTestKeys = ($keyId !== '' && $keySecret !== '' && str_starts_with($keyId, 'rzp_'));
+$isDemoOrder = !$hasLiveOrTestKeys;
 
 // Enforce strict HMAC-SHA256 verification whenever Razorpay keys are configured (no demo bypass!)
 if ($hasLiveOrTestKeys) {
@@ -38,7 +39,7 @@ if ($hasLiveOrTestKeys) {
     if (!hash_equals($expected, $signature)) {
         Response::json(false, 'Razorpay payment signature verification failed.', null, 400);
     }
-    // Anti-tampering: verify actual paid order amount from Razorpay Orders API
+    // Anti-tampering: verify actual paid order amount, status, and owner from Razorpay Orders API
     if (function_exists('curl_init')) {
         $ch = curl_init('https://api.razorpay.com/v1/orders/' . rawurlencode($orderId));
         curl_setopt($ch, CURLOPT_USERPWD, $keyId . ':' . $keySecret);
@@ -49,8 +50,16 @@ if ($hasLiveOrTestKeys) {
         curl_close($ch);
         if ($ordCode >= 200 && $ordCode < 300 && is_string($ordResp)) {
             $ordJson = json_decode($ordResp, true);
-            if (is_array($ordJson) && isset($ordJson['amount'])) {
-                $amount = round(((float)$ordJson['amount']) / 100.0, 2);
+            if (is_array($ordJson)) {
+                if (isset($ordJson['status']) && $ordJson['status'] !== 'paid') {
+                    Response::json(false, 'Razorpay order is not paid yet.', null, 400);
+                }
+                if (!empty($ordJson['notes']['user_id']) && (int)$ordJson['notes']['user_id'] !== $userId) {
+                    Response::json(false, 'Razorpay order does not belong to this user.', null, 403);
+                }
+                if (isset($ordJson['amount'])) {
+                    $amount = round(((float)$ordJson['amount']) / 100.0, 2);
+                }
             }
         }
     }

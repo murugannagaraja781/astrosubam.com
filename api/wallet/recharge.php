@@ -5,15 +5,15 @@ require_once __DIR__ . '/../../helpers/Response.php';
 require_once __DIR__ . '/../../helpers/JWT.php';
 require_once __DIR__ . '/../../helpers/Settings.php';
 
-$rzpMode = trim((string)Settings::get('razorpay_mode', 'test'));
+$rzpKeyId = trim((string)Settings::get('razorpay_key_id', ''));
 $rzpSecret = trim((string)Settings::get('razorpay_key_secret', ''));
-if ($rzpMode === 'live' && $rzpSecret !== '') {
-    Response::json(false, 'Direct wallet credit is disabled in live mode. Use verified Razorpay checkout.', null, 403);
+if ($rzpKeyId !== '' && $rzpSecret !== '' && str_starts_with($rzpKeyId, 'rzp_')) {
+    Response::json(false, 'Direct wallet credit is disabled when Razorpay is configured. Use verified Razorpay checkout.', null, 403);
 }
 
 $user = JWT::getAuthUser();
 $input = Response::getJsonInput();
-$userId = $user['user_id'] ?? (int)($input['user_id'] ?? 0);
+$userId = $user ? (int)$user['user_id'] : (int)($input['user_id'] ?? 0);
 $amount = (float)($input['amount'] ?? 0);
 $refId = trim($input['reference_id'] ?? ('PAY_' . time() . '_' . mt_rand(100, 999)));
 
