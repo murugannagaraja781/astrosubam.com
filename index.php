@@ -247,7 +247,7 @@ try {
                     </select>
                 </div>
 
-                <button onclick="openWalletModal()" id="nav-wallet-btn" class="hidden flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 transition">
+                <button onclick="openWalletModal()" id="nav-wallet-btn" style="display:none;" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 transition">
                     <i data-lucide="wallet" class="w-4 h-4 text-[#0B4A41]"></i>
                     <div class="text-left text-xs">
                         <span class="text-slate-500 text-[9px] block leading-none" data-i18n="nav_wallet">Wallet</span>
@@ -260,9 +260,9 @@ try {
                     <span id="user-display-name" data-i18n="nav_login">உள்நுழைக</span>
                 </button>
 
-                <button onclick="logoutWebUser()" id="btn-user-logout" title="Logout / வெளியேறு" class="hidden px-2.5 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 text-xs font-bold flex items-center gap-1 transition">
+                <button onclick="logoutWebUser()" id="btn-user-logout" title="Logout / வெளியேறு" style="display:none;" class="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 text-xs font-bold items-center gap-1 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">வெளியேறு</span>
+                    <span>Logout</span>
                 </button>
 
                 <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-800">
@@ -286,9 +286,13 @@ try {
             <a href="#astrologers" onclick="toggleMobileMenu()" class="block py-2 font-semibold hover:text-[#0B4A41]" data-i18n="nav_astrologers">ஜோதிடர்கள் பட்டியல்</a>
             <a href="#panchangam" onclick="toggleMobileMenu()" class="block py-2 font-semibold hover:text-[#0B4A41]" data-i18n="nav_panchangam">இன்றைய பஞ்சாங்கம் & ராசிபலன்</a>
             <a href="kundli_chart.php" onclick="toggleMobileMenu()" class="block py-2 font-semibold text-amber-700">ராசிக்கட்டம் (Rasi &amp; Navamsa Kattam)</a>
-            <button onclick="toggleMobileMenu(); openAuthModal();" class="w-full text-left py-2 text-[#0B4A41] font-bold flex items-center gap-2 border-y border-slate-100">
+            <button onclick="toggleMobileMenu(); handleUserNavClick();" class="w-full text-left py-2 text-[#0B4A41] font-bold flex items-center gap-2 border-y border-slate-100">
                 <i data-lucide="user" class="w-4 h-4"></i>
                 <span id="mobile-user-display-name" data-i18n="nav_login">Sign In</span>
+            </button>
+            <button onclick="toggleMobileMenu(); logoutWebUser();" id="mobile-logout-btn" style="display:none;" class="w-full text-left py-2 text-red-600 font-bold items-center gap-2 border-b border-slate-100">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Logout / வெளியேறு</span>
             </button>
             <a href="astrologer/" class="block py-2 text-emerald-700 font-semibold text-xs">Astrologer Portal &rarr;</a>
         </div>
@@ -999,7 +1003,7 @@ try {
         function updateWalletUI() {
             const navWalletBtn = document.getElementById('nav-wallet-btn');
             if (navWalletBtn) {
-                navWalletBtn.classList.toggle('hidden', !AppState.isLoggedIn);
+                navWalletBtn.style.display = AppState.isLoggedIn ? 'flex' : 'none';
             }
             const bal = AppState.isLoggedIn ? AppState.walletBalance : 0.00;
             const formatted = '₹' + bal.toFixed(2);
@@ -1020,10 +1024,12 @@ try {
             const userElem = document.getElementById('user-display-name');
             const mobUserElem = document.getElementById('mobile-user-display-name');
             const logoutBtn = document.getElementById('btn-user-logout');
+            const mobLogoutBtn = document.getElementById('mobile-logout-btn');
             const name = AppState.isLoggedIn && AppState.userName ? AppState.userName : 'உள்நுழைக';
             if (userElem) userElem.innerText = name;
             if (mobUserElem) mobUserElem.innerText = name === 'உள்நுழைக' ? 'பக்தர் உள்நுழைவு (Login)' : name;
-            if (logoutBtn) logoutBtn.classList.toggle('hidden', !AppState.isLoggedIn);
+            if (logoutBtn) logoutBtn.style.display = AppState.isLoggedIn ? 'inline-flex' : 'none';
+            if (mobLogoutBtn) mobLogoutBtn.style.display = AppState.isLoggedIn ? 'flex' : 'none';
         }
         updateUserUI();
         if (AppState.isLoggedIn) { fetchWebWalletBalance(); }
