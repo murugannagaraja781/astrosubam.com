@@ -2303,11 +2303,6 @@ try {
                 if (submitBtn) {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக &amp; ஆலோசனை பெறுக';
-                }
-            }
-        }
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக & ஆலோசனை பெறுக';
                     if (window.lucide) lucide.createIcons();
                 }
             }
