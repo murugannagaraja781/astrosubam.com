@@ -350,42 +350,80 @@ class KundaliEngine {
     }
 
     /**
-     * Compute heliocentric -> geocentric ecliptic tropical longitudes for Sun..Saturn + Nodes + Ascendant.
+     * Compute high-precision geocentric ecliptic tropical longitudes (Standish/Meeus elements + secular rates + Great Inequality + Nutation).
      */
     private static function computeTropicalSnapshot(float $jd, float $lat, float $lng): array {
-        $d = $jd - 2451545.0;
+        // Dynamical Time (TT) offset ~69s from UT for accurate Moon & planet longitudes
+        $jdTT = $jd + (69.0 / 86400.0);
+        $d = $jdTT - 2451545.0;
         $t = $d / 36525.0;
-        $eps = deg2rad(23.439291 - 0.0130042 * $t);
 
-        // Earth heliocentric ecliptic (L0, R0)
-        $gEarth = deg2rad(self::normDeg(357.5291 + 0.98560028 * $d));
-        $qEarth = self::normDeg(280.4664 + 0.98564736 * $d);
-        $sunTrop = self::normDeg($qEarth + 1.9146 * sin($gEarth) + 0.0200 * sin(2.0 * $gEarth));
-        $lEarth = deg2rad(self::normDeg($sunTrop + 180.0));
-        $rEarth = 1.00014 - 0.01671 * cos($gEarth) - 0.00014 * cos(2.0 * $gEarth);
+        // Nutation in longitude (deltaPsi) & true obliquity of ecliptic
+        $omega = deg2rad(self::normDeg(125.04452 - 1934.136261 * $t));
+        $lSunMean = deg2rad(self::normDeg(280.4665 + 36000.7698 * $t));
+        $lMoonMean = deg2rad(self::normDeg(218.3165 + 481267.8813 * $t));
+        $deltaPsi = (-17.20 * sin($omega) - 1.32 * sin(2.0 * $lSunMean) - 0.23 * sin(2.0 * $lMoonMean) + 0.21 * sin(2.0 * $omega)) / 3600.0;
+        $deltaEps = (9.20 * cos($omega) + 0.57 * cos(2.0 * $lSunMean) + 0.10 * cos(2.0 * $lMoonMean) - 0.09 * cos(2.0 * $omega)) / 3600.0;
+        $epsDeg = 23.4392911 - (46.8150 * $t) / 3600.0 + $deltaEps;
+        $eps = deg2rad($epsDeg);
+
+        // Earth heliocentric ecliptic (L0, R0) with secular terms
+        $gEarthDeg = self::normDeg(357.529109 + 35999.050291 * $t - 0.0001536 * $t * $t);
+        $gEarth = deg2rad($gEarthDeg);
+        $qEarth = self::normDeg(280.466457 + 36000.769828 * $t + 0.0003032 * $t * $t);
+        $cEarth = (1.914602 - 0.004817 * $t - 0.000014 * $t * $t) * sin($gEarth)
+            + (0.019993 - 0.000101 * $t) * sin(2.0 * $gEarth)
+            + 0.000289 * sin(3.0 * $gEarth);
+        $sunTrop = self::normDeg($qEarth + $cEarth - 0.00569 - 0.00478 * sin($omega));
+        $lEarth = deg2rad(self::normDeg($sunTrop + 180.0 - $deltaPsi));
+        $rEarth = 1.0001406 - 0.0167086 * cos($gEarth) - 0.0001396 * cos(2.0 * $gEarth);
         $xE = $rEarth * cos($lEarth);
         $yE = $rEarth * sin($lEarth);
 
-        // Moon geocentric tropical
-        $lMoon = self::normDeg(218.3165 + 13.17639648 * $d);
-        $mMoon = deg2rad(self::normDeg(134.9634 + 13.06499295 * $d));
-        $dMoon = deg2rad(self::normDeg(297.8502 + 12.19074912 * $d));
-        $fMoon = deg2rad(self::normDeg(93.2721 + 13.22935024 * $d));
+        // Moon geocentric tropical (Meeus Ch. 47 main periodic terms + Nutation)
+        $lMoon = self::normDeg(218.3164477 + 481267.88123421 * $t - 0.0015786 * $t * $t);
+        $dMoonDeg = self::normDeg(297.8501921 + 445267.1114034 * $t - 0.0018819 * $t * $t);
+        $mMoonDeg = self::normDeg(134.9633964 + 477198.8675055 * $t + 0.0087414 * $t * $t);
+        $fMoonDeg = self::normDeg(93.2720950 + 483202.0175233 * $t - 0.0036539 * $t * $t);
+        $dM = deg2rad($dMoonDeg);
+        $mM = deg2rad($mMoonDeg);
+        $fM = deg2rad($fMoonDeg);
+        $eCorr = 1.0 - 0.002516 * $t - 0.0000074 * $t * $t;
         $moonTrop = self::normDeg(
             $lMoon
-            + 6.2886 * sin($mMoon)
-            + 1.2740 * sin(2.0 * $dMoon - $mMoon)
-            + 0.6583 * sin(2.0 * $dMoon)
-            + 0.2136 * sin(2.0 * $mMoon)
-            - 0.1851 * sin($gEarth)
-            - 0.1143 * sin(2.0 * $fMoon)
+            + 6.288774 * sin($mM)
+            + 1.274027 * sin(2.0 * $dM - $mM)
+            + 0.658314 * sin(2.0 * $dM)
+            + 0.213618 * sin(2.0 * $mM)
+            - 0.185116 * $eCorr * sin($gEarth)
+            - 0.114332 * sin(2.0 * $fM)
+            + 0.058793 * sin(2.0 * $dM - 2.0 * $mM)
+            + 0.057066 * $eCorr * sin(2.0 * $dM - $gEarth - $mM)
+            + 0.053322 * sin(2.0 * $dM + $mM)
+            + 0.045758 * $eCorr * sin(2.0 * $dM - $gEarth)
+            - 0.040923 * $eCorr * sin($gEarth - $mM)
+            - 0.034720 * sin($dM)
+            - 0.030383 * $eCorr * sin($gEarth + $mM)
+            + $deltaPsi
         );
 
-        // Helper for planetary geocentric longitude from Keplerian elements (J2000)
-        $geoLon = function (float $a, float $e, float $iDeg, float $wDeg, float $nDeg, float $m0Deg, float $nMotion) use ($d, $xE, $yE): float {
-            $m = deg2rad(self::normDeg($m0Deg + $nMotion * $d));
+        // Standish/JPL Keplerian elements with secular rates per Julian century (T) + 3D projection
+        $geoLon = function (
+            float $a, float $e0, float $eDot, float $i0, float $iDot,
+            float $wBar0, float $wBarDot, float $n0, float $nDot,
+            float $L0, float $LDot, float $extraLonDeg = 0.0
+        ) use ($t, $xE, $yE, $deltaPsi): float {
+            $e = $e0 + $eDot * $t;
+            $i = deg2rad($i0 + $iDot * $t);
+            $wBar = $wBar0 + $wBarDot * $t;
+            $n = $n0 + $nDot * $t;
+            $L = $L0 + $LDot * $t + $extraLonDeg;
+            $w = deg2rad($wBar - $n);
+            $N = deg2rad($n);
+            $m = deg2rad(self::normDeg($L - $wBar));
+
             $E = $m + $e * sin($m) * (1.0 + $e * cos($m));
-            for ($iter = 0; $iter < 3; $iter++) {
+            for ($iter = 0; $iter < 4; $iter++) {
                 $E = $E - ($E - $e * sin($E) - $m) / (1.0 - $e * cos($E));
             }
             $xv = $a * (cos($E) - $e);
@@ -393,26 +431,43 @@ class KundaliEngine {
             $v = atan2($yv, $xv);
             $r = sqrt($xv * $xv + $yv * $yv);
 
-            $N = deg2rad($nDeg);
-            $w = deg2rad($wDeg);
-            $i = deg2rad($iDeg);
             $xh = $r * (cos($N) * cos($v + $w) - sin($N) * sin($v + $w) * cos($i));
             $yh = $r * (sin($N) * cos($v + $w) + cos($N) * sin($v + $w) * cos($i));
 
-            return self::normDeg(rad2deg(atan2($yh - $yE, $xh - $xE)));
+            return self::normDeg(rad2deg(atan2($yh - $yE, $xh - $xE)) + $deltaPsi);
         };
 
-        $mercuryTrop = $geoLon(0.387098, 0.205635, 7.0047, 29.1241, 48.3313, 168.6562, 4.0923344368);
-        $venusTrop   = $geoLon(0.723330, 0.006773, 3.3946, 54.8910, 76.6799, 48.0052, 1.6021302244);
-        $marsTrop    = $geoLon(1.523688, 0.093405, 1.8497, 286.5016, 49.5574, 18.6021, 0.5240207766);
-        $jupTrop     = $geoLon(5.20256,  0.048498, 1.3030, 273.8777, 100.4542, 19.8950, 0.0830853001);
-        $satTrop     = $geoLon(9.55475,  0.055546, 2.4886, 339.3939, 113.6634, 316.9670, 0.0334442282);
+        // Jupiter & Saturn Great Inequality terms (Meeus / Schlyter)
+        $mJupDeg = self::normDeg(20.0202 + 3034.9057 * $t);
+        $mSatDeg = self::normDeg(317.0207 + 1222.1138 * $t);
+        $mJ = deg2rad($mJupDeg);
+        $mS = deg2rad($mSatDeg);
+        $jupPert = -0.332 * sin(2.0 * $mJ - 5.0 * $mS - deg2rad(67.6))
+            - 0.056 * sin(2.0 * $mJ - 2.0 * $mS + deg2rad(21.0))
+            + 0.042 * sin(3.0 * $mJ - 5.0 * $mS + deg2rad(21.0))
+            - 0.036 * sin($mJ - 2.0 * $mS)
+            + 0.022 * cos($mJ - $mS);
+        $satPert = +0.812 * sin(2.0 * $mJ - 5.0 * $mS - deg2rad(67.6))
+            - 0.229 * cos(2.0 * $mJ - 4.0 * $mS - deg2rad(2.0))
+            + 0.119 * sin($mJ - 2.0 * $mS - deg2rad(3.0))
+            + 0.046 * sin(2.0 * $mJ - 6.0 * $mS - deg2rad(69.0))
+            + 0.014 * sin($mJ - 3.0 * $mS + deg2rad(32.0));
 
-        $rahuTrop = self::normDeg(125.04452 - 0.05295376 * $d);
+        $mercuryTrop = $geoLon(0.38709927, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 77.45779628, 0.16047689, 48.33076593, -0.12534081, 252.25032350, 149472.67411175);
+        $venusTrop   = $geoLon(0.72333566, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 131.60246718, 0.00268329, 76.67984255, -0.27769418, 181.97909950, 58517.81538729);
+        $marsTrop    = $geoLon(1.52371034, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -23.94362959, 0.44441088, 49.55953891, -0.29257343, -4.55343205, 19140.30268499);
+        $jupTrop     = $geoLon(5.20288700, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 14.72847983, 0.21252668, 100.47390909, 0.20469106, 34.39644051, 3034.74612775, $jupPert);
+        $satTrop     = $geoLon(9.53667594, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 92.59887831, -0.41897216, 113.66242448, -0.28867794, 49.95424423, 1222.49362201, $satPert);
+
+        $rahuTrop = self::normDeg(125.04452 - 1934.136261 * $t + $deltaPsi);
         $ketuTrop = self::normDeg($rahuTrop + 180.0);
 
-        $gmst = self::normDeg(280.46061837 + 360.98564736629 * $d);
-        $lst = deg2rad(self::normDeg($gmst + $lng));
+        // Apparent Sidereal Time (GMST uses UT JD, not TT, + equation of equinoxes)
+        $dUT = $jd - 2451545.0;
+        $tUT = $dUT / 36525.0;
+        $gmst = self::normDeg(280.46061837 + 360.98564736629 * $dUT + 0.000387933 * $tUT * $tUT);
+        $gast = $gmst + $deltaPsi * cos($eps);
+        $lst = deg2rad(self::normDeg($gast + $lng));
         $phi = deg2rad($lat);
         $ascTrop = self::normDeg(rad2deg(atan2(cos($lst), -(sin($eps) * tan($phi) + cos($eps) * sin($lst)))));
 
@@ -466,16 +521,21 @@ class KundaliEngine {
             $ayanamsaType = 'LAHIRI';
         }
 
-        $tsDate = strtotime($dateStr) ?: time();
-        $year = (int)date('Y', $tsDate);
-        $month = (int)date('m', $tsDate);
-        $day = (int)date('d', $tsDate);
+        $tsDate = strtotime($dateStr . ' 00:00:00 UTC') ?: time();
+        $year = (int)gmdate('Y', $tsDate);
+        $month = (int)gmdate('m', $tsDate);
+        $day = (int)gmdate('d', $tsDate);
 
         $hour = 10;
         $min = 30;
-        if (preg_match('/(\d{1,2}):(\d{2})/', $timeStr, $m)) {
+        if (preg_match('/(\d{1,2}):(\d{2})\s*(AM|PM)?/i', $timeStr, $m)) {
             $hour = max(0, min(23, (int)$m[1]));
             $min = max(0, min(59, (int)$m[2]));
+            if (!empty($m[3])) {
+                $mer = strtoupper($m[3]);
+                if ($mer === 'PM' && $hour < 12) $hour += 12;
+                if ($mer === 'AM' && $hour === 12) $hour = 0;
+            }
         }
 
         $utHours = ($hour + $min / 60.0) - $tz;
