@@ -46,11 +46,12 @@ class SMS {
             ];
         }
 
-        // 2. Fetch Gateway Credentials from environment or database settings
-        $apiKey = getenv('PING4SMS_API_KEY') ?: Settings::get('ping4sms_api_key', 'da3ae9547a8260edd7f981a81b73d418');
-        $senderId = getenv('PING4SMS_SENDER_ID') ?: Settings::get('ping4sms_sender_id', 'ASTSUB');
-        $route = getenv('PING4SMS_ROUTE') ?: Settings::get('ping4sms_route', '2');
-        $templateId = getenv('PING4SMS_TEMPLATE_ID') ?: Settings::get('ping4sms_template_id', '1677100000000403377');
+        // 2. Fetch Gateway Credentials from .env first (avoids stale ASTELV rows in remote DB)
+        Env::load();
+        $apiKey = Env::get('PING4SMS_API_KEY', 'da3ae9547a8260edd7f981a81b73d418');
+        $senderId = Env::get('PING4SMS_SENDER_ID', 'ASTSUB');
+        $route = Env::get('PING4SMS_ROUTE', '2');
+        $templateId = Env::get('PING4SMS_TEMPLATE_ID', '1677100000000403377');
 
         // DLT registered message template (exact match for ASTSUB / 1677100000000403377)
         $message = "Dear Customer,Your OTP for login on ASTRO SUBAM is {$otp}.Valid for 10 Minutes.Do not share it with any One. https://astrosubam.com/";

@@ -71,16 +71,24 @@ $ins = $db->prepare("INSERT INTO user_otps (phone, otp, expires_at) VALUES (?, ?
 $ins->execute([$cleanPhone, $otp, $expiresAt]);
 
 // Dispatch SMS
+$smsResult = null;
 if (!$isDevPhone && !$isBypass) {
     $smsResult = SMS::sendOtp($cleanPhone, $otp);
+    if (empty($smsResult['success'])) {
+        Response::json(false, 'SMS gateway error: ' . ($smsResult['error'] ?? $smsResult['response'] ?? 'Unable to send OTP'), [
+            'phone' => $cleanPhone,
+            'sms'   => $smsResult,
+        ], 502);
+    }
 }
 
 $respMessage = $isDevPhone ? 'Super Admin OTP ready. Use 6789' : ($isBypass ? 'Test OTP applied. Use ' . SMS::STATIC_OTP : 'OTP sent successfully to your mobile number.');
 
 Response::json(true, $respMessage, [
-    'phone'     => $cleanPhone,
-    'bypass'    => $isBypass,
-    'otp'       => $isDevPhone ? '1369' : ($isBypass ? SMS::STATIC_OTP : null),
-    'expires_in'=> 600
+    'phone'           => $cleanPhone,
+    'bypass'          => $isBypass,
+    'otp'             => $isDevPhone ? '6789' : ($isBypass ? SMS::STATIC_OTP : null),
+    'sms_gateway_ref' => is_array($smsResult) ? trim((string)($smsResult['response'] ?? '')) : null,
+    'expires_in'      => 600
 ]);
 
