@@ -3,6 +3,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/Response.php';
 require_once __DIR__ . '/../../helpers/JWT.php';
+require_once __DIR__ . '/../../helpers/Settings.php';
+
+$rzpMode = trim((string)Settings::get('razorpay_mode', 'test'));
+$rzpSecret = trim((string)Settings::get('razorpay_key_secret', ''));
+if ($rzpMode === 'live' && $rzpSecret !== '') {
+    Response::json(false, 'Direct wallet credit is disabled in live mode. Use verified Razorpay checkout.', null, 403);
+}
 
 $user = JWT::getAuthUser();
 $input = Response::getJsonInput();

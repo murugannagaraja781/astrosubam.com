@@ -25,17 +25,34 @@ if (empty($paymentId)) {
     $paymentId = 'PAY_' . time() . '_' . mt_rand(100, 999);
 }
 
+$keyId = trim((string)Settings::get('razorpay_key_id', ''));
 $keySecret = trim((string)Settings::get('razorpay_key_secret', ''));
-$isDemoOrder = empty($orderId) || str_starts_with($orderId, 'order_demo_');
+$hasLiveOrTestKeys = ($keyId !== '' && $keySecret !== '' && str_starts_with($keyId, 'rzp_'));
 
-// Enforce strict HMAC-SHA256 verification for live Razorpay orders
-if (!$isDemoOrder && !empty($keySecret)) {
-    if (empty($signature)) {
-        Response::json(false, 'Missing Razorpay signature.', null, 400);
+// Enforce strict HMAC-SHA256 verification whenever Razorpay keys are configured (no demo bypass!)
+if ($hasLiveOrTestKeys) {
+    if ($orderId === '' || $paymentId === '' || $signature === '') {
+        Response::json(false, 'Missing Razorpay order_id, payment_id, or signature.', null, 400);
     }
     $expected = hash_hmac('sha256', $orderId . '|' . $paymentId, $keySecret);
     if (!hash_equals($expected, $signature)) {
         Response::json(false, 'Razorpay payment signature verification failed.', null, 400);
+    }
+    // Anti-tampering: verify actual paid order amount from Razorpay Orders API
+    if (function_exists('curl_init')) {
+        $ch = curl_init('https://api.razorpay.com/v1/orders/' . rawurlencode($orderId));
+        curl_setopt($ch, CURLOPT_USERPWD, $keyId . ':' . $keySecret);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+        $ordResp = curl_exec($ch);
+        $ordCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($ordCode >= 200 && $ordCode < 300 && is_string($ordResp)) {
+            $ordJson = json_decode($ordResp, true);
+            if (is_array($ordJson) && isset($ordJson['amount'])) {
+                $amount = round(((float)$ordJson['amount']) / 100.0, 2);
+            }
+        }
     }
 }
 

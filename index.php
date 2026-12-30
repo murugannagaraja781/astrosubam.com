@@ -255,9 +255,14 @@ try {
                     </div>
                 </button>
 
-                <button onclick="openAuthModal()" id="btn-user-auth" class="bg-[#0B4A41] hover:bg-[#083831] text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                <button onclick="handleUserNavClick()" id="btn-user-auth" class="bg-[#0B4A41] hover:bg-[#083831] text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
                     <i data-lucide="user" class="w-4 h-4 text-amber-300"></i>
                     <span id="user-display-name" data-i18n="nav_login">உள்நுழைக</span>
+                </button>
+
+                <button onclick="logoutWebUser()" id="btn-user-logout" title="Logout / வெளியேறு" class="hidden px-2.5 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 text-xs font-bold flex items-center gap-1 transition">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">வெளியேறு</span>
                 </button>
 
                 <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-800">
@@ -913,6 +918,11 @@ try {
 
             <form onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
                 <div>
+                    <label class="block text-xs text-white/70 mb-1">உங்கள் பெயர் (Full Name)</label>
+                    <input type="text" id="auth-name" value="" autocomplete="name" placeholder="எ.கா. கார்த்திக் / Karthik" required class="w-full bg-astro-surface border border-astro-emerald/30 rounded-xl px-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-astro-gold">
+                </div>
+
+                <div>
                     <label class="block text-xs text-white/70 mb-1">மொபைல் எண் (Mobile Number)</label>
                     <div class="relative flex items-center">
                         <span class="absolute left-3.5 text-xs font-bold text-astro-gold">+91</span>
@@ -951,9 +961,11 @@ try {
         // Initialize Lucide Icons
         lucide.createIcons();
 
-        // Local State (unauthenticated by default until OTP verified)
+        // Local State (unauthenticated by default; persists after login until explicit Logout)
         const _hasSavedSession = Boolean(localStorage.getItem('astro_jwt') || localStorage.getItem('astro_logged_in') === '1');
         const AppState = {
+            userId: _hasSavedSession ? parseInt(localStorage.getItem('astro_user_id') || '0', 10) : 0,
+            userPhone: _hasSavedSession ? (localStorage.getItem('astro_phone') || '') : '',
             walletBalance: _hasSavedSession ? parseFloat(localStorage.getItem('astro_wallet') || '0.00') : 0.00,
             userName: _hasSavedSession ? (localStorage.getItem('astro_user') || '') : '',
             isLoggedIn: _hasSavedSession,
@@ -967,6 +979,21 @@ try {
                 type: 'Audio'
             }
         };
+
+        async function fetchWebWalletBalance() {
+            if (!AppState.isLoggedIn || AppState.userId <= 0) return;
+            try {
+                const token = localStorage.getItem('astro_jwt') || '';
+                const res = await fetch(getApiEndpoint('/wallet/balance.php?user_id=' + AppState.userId), {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                });
+                const json = await res.json();
+                if ((json.ok || json.success) && json.data && json.data.wallet_balance !== undefined) {
+                    AppState.walletBalance = parseFloat(json.data.wallet_balance);
+                    updateWalletUI();
+                }
+            } catch (e) {}
+        }
 
         // Update Wallet UI
         function updateWalletUI() {
@@ -988,15 +1015,44 @@ try {
         }
         updateWalletUI();
 
-        // Update User Profile UI in Navbar
+        // Update User Profile & Logout Button UI in Navbar
         function updateUserUI() {
             const userElem = document.getElementById('user-display-name');
             const mobUserElem = document.getElementById('mobile-user-display-name');
+            const logoutBtn = document.getElementById('btn-user-logout');
             const name = AppState.isLoggedIn && AppState.userName ? AppState.userName : 'உள்நுழைக';
             if (userElem) userElem.innerText = name;
             if (mobUserElem) mobUserElem.innerText = name === 'உள்நுழைக' ? 'பக்தர் உள்நுழைவு (Login)' : name;
+            if (logoutBtn) logoutBtn.classList.toggle('hidden', !AppState.isLoggedIn);
         }
         updateUserUI();
+        if (AppState.isLoggedIn) { fetchWebWalletBalance(); }
+
+        function handleUserNavClick() {
+            if (!AppState.isLoggedIn) {
+                openAuthModal();
+            } else {
+                openWalletModal();
+            }
+        }
+
+        function logoutWebUser() {
+            if (!confirm('நீங்கள் வெளியேற (Logout) விரும்புகிறீர்களா?')) return;
+            AppState.isLoggedIn = false;
+            AppState.userId = 0;
+            AppState.userName = '';
+            AppState.userPhone = '';
+            AppState.walletBalance = 0.00;
+            localStorage.removeItem('astro_logged_in');
+            localStorage.removeItem('astro_jwt');
+            localStorage.removeItem('astro_user_id');
+            localStorage.removeItem('astro_user');
+            localStorage.removeItem('astro_phone');
+            localStorage.removeItem('astro_wallet');
+            updateUserUI();
+            updateWalletUI();
+            closeWalletModal();
+        }
 
         // Mobile Menu Toggle
         function toggleMobileMenu() {
@@ -2043,29 +2099,44 @@ try {
         }
 
         async function rechargeWallet(amount) {
+            if (!AppState.isLoggedIn || AppState.userId <= 0) {
+                closeWalletModal();
+                openAuthModal();
+                return;
+            }
+            const token = localStorage.getItem('astro_jwt') || '';
+            const authHeaders = token
+                ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+                : { 'Content-Type': 'application/json' };
             try {
                 const orderRes = await fetch(getApiEndpoint('/wallet/razorpay_order.php'), {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_id: 2, amount: amount })
+                    headers: authHeaders,
+                    body: JSON.stringify({ user_id: AppState.userId, amount: amount })
                 });
                 const orderJson = await orderRes.json();
                 const orderData = orderJson.data || {};
 
                 if ((orderJson.ok || orderJson.success) && orderData.gateway === 'razorpay' && orderData.key_id && typeof Razorpay !== 'undefined') {
+                    const phone10 = (AppState.userPhone || '').replace(/[^0-9]/g, '').slice(-10) || '9876543299';
                     const options = {
                         key: orderData.key_id,
                         amount: orderData.amount_paise,
                         currency: orderData.currency || 'INR',
                         name: 'AstroSubam',
-                        description: 'Wallet Recharge (5-Min Consultation Safeguard)',
+                        description: 'Wallet Recharge',
                         order_id: orderData.order_id,
+                        prefill: {
+                            name: AppState.userName || 'AstroSubam Devotee',
+                            contact: phone10,
+                            email: phone10 + '@astrosubam.com'
+                        },
                         handler: async function (response) {
                             const verRes = await fetch(getApiEndpoint('/wallet/razorpay_verify.php'), {
                                 method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
+                                headers: authHeaders,
                                 body: JSON.stringify({
-                                    user_id: 2,
+                                    user_id: AppState.userId,
                                     amount: amount,
                                     razorpay_order_id: response.razorpay_order_id,
                                     razorpay_payment_id: response.razorpay_payment_id,
@@ -2074,8 +2145,8 @@ try {
                                 })
                             });
                             const verJson = await verRes.json();
-                            if (verJson.ok || verJson.success) {
-                                AppState.walletBalance = parseFloat(verJson.data?.new_balance ?? (AppState.walletBalance + amount));
+                            if ((verJson.ok || verJson.success) && verJson.data && verJson.data.new_balance !== undefined) {
+                                AppState.walletBalance = parseFloat(verJson.data.new_balance);
                                 updateWalletUI();
                                 alert(`🎉 Razorpay ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
                                 closeWalletModal();
@@ -2083,19 +2154,19 @@ try {
                                 alert('⚠️ Payment verification error: ' + (verJson.message || 'Unknown error'));
                             }
                         },
-                        theme: { color: '#FACC15' }
+                        theme: { color: '#0B4A41' }
                     };
                     const rzp = new Razorpay(options);
                     rzp.open();
                     return;
                 }
 
-                // Demo / Test Fallback Verification
+                // Demo / Test Fallback Verification (only when server is in demo mode without live keys)
                 const verRes = await fetch(getApiEndpoint('/wallet/razorpay_verify.php'), {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: authHeaders,
                     body: JSON.stringify({
-                        user_id: 2,
+                        user_id: AppState.userId,
                         amount: amount,
                         razorpay_order_id: orderData.order_id || ('order_demo_' + Date.now()),
                         razorpay_payment_id: 'PAY_WEB_' + Date.now(),
@@ -2105,17 +2176,14 @@ try {
                 const verJson = await verRes.json();
                 if ((verJson.ok || verJson.success) && verJson.data && verJson.data.new_balance !== undefined) {
                     AppState.walletBalance = parseFloat(verJson.data.new_balance);
+                    updateWalletUI();
+                    alert(`🎉 ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
+                    closeWalletModal();
                 } else {
-                    AppState.walletBalance += amount;
+                    alert('⚠️ Recharge failed: ' + (verJson.message || 'Verification failed.'));
                 }
-                updateWalletUI();
-                alert(`🎉 ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
-                closeWalletModal();
             } catch (e) {
-                AppState.walletBalance += amount;
-                updateWalletUI();
-                alert(`🎉 ரீசார்ஜ் வெற்றி!\n\n₹${amount} வாலட்டில் வெற்றிகரமாக சேர்க்கப்பட்டது.\nபுதிய இருப்பு: ₹${AppState.walletBalance.toFixed(2)}`);
-                closeWalletModal();
+                alert('⚠️ Payment error. Please check your connection and try again.');
             }
         }
 
@@ -2188,11 +2256,13 @@ try {
         // AUTH MODAL & MOBILE OTP LOGIN LOGIC
         // ==============================================
         function openAuthModal() {
+            const nameEl = document.getElementById('auth-name');
             const phoneEl = document.getElementById('auth-phone');
             const otpEl = document.getElementById('auth-otp');
             const groupOtp = document.getElementById('auth-otp-group');
             const sendBtn = document.getElementById('auth-send-otp-btn');
             const statusEl = document.getElementById('auth-status-msg');
+            if (nameEl) nameEl.value = '';
             if (phoneEl) phoneEl.value = '';
             if (otpEl) otpEl.value = '';
             if (groupOtp) groupOtp.classList.add('hidden');
@@ -2254,11 +2324,12 @@ try {
                 submitBtn.innerHTML = '<span class="animate-spin inline-block mr-2">⏳</span> சரிபார்க்கப்படுகிறது...';
             }
 
+            const name = (document.getElementById('auth-name')?.value || '').trim();
             const phone = (document.getElementById('auth-phone')?.value || '').replace(/[^0-9]/g, '');
             const otp = (document.getElementById('auth-otp')?.value || '').trim();
 
-            if (phone.length !== 10 || otp.length !== 4) {
-                alert('10-இலக்க மொபைல் எண் மற்றும் 4-இலக்க OTP-ஐ உள்ளிடவும்.');
+            if (!name || phone.length !== 10 || otp.length !== 4) {
+                alert('பெயர், 10-இலக்க மொபைல் எண் மற்றும் 4-இலக்க OTP-ஐ உள்ளிடவும்.');
                 if (submitBtn) {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> உள்நுழைக &amp; ஆலோசனை பெறுக';
@@ -2270,7 +2341,7 @@ try {
                 const res = await fetch(getApiEndpoint('/auth/verify_otp.php'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone: phone, otp: otp })
+                    body: JSON.stringify({ name: name, phone: phone, otp: otp })
                 });
                 const data = await res.json();
 
@@ -2283,11 +2354,15 @@ try {
 
                 if ((data.ok || data.success) && data.data && data.data.user) {
                     const u = data.data.user;
-                    AppState.userName = u.name || ('பக்தர் ' + phone.substring(6));
+                    AppState.userId = parseInt(u.id || '0', 10);
+                    AppState.userPhone = phone;
+                    AppState.userName = name || u.name || ('பக்தர் ' + phone.substring(6));
                     AppState.walletBalance = parseFloat(u.wallet_balance || '0.00');
                     if (data.data.token) localStorage.setItem('astro_jwt', data.data.token);
                     AppState.isLoggedIn = true;
                     localStorage.setItem('astro_logged_in', '1');
+                    localStorage.setItem('astro_user_id', String(AppState.userId));
+                    localStorage.setItem('astro_phone', AppState.userPhone);
                     localStorage.setItem('astro_user', AppState.userName);
                     localStorage.setItem('astro_wallet', AppState.walletBalance.toString());
                     updateUserUI();
