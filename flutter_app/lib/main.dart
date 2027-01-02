@@ -3019,6 +3019,81 @@ class _CallForegroundBridge {
   }
 }
 
+class AstroLocationHelper {
+  static const List<Map<String, dynamic>> knownCities = [
+    {'name': 'Chennai, Tamil Nadu', 'lat': 13.0827, 'lng': 80.2707, 'tz': 5.5},
+    {'name': 'Thenkasi, Tamil Nadu', 'lat': 8.9598, 'lng': 77.3161, 'tz': 5.5},
+    {'name': 'Madurai, Tamil Nadu', 'lat': 9.9252, 'lng': 78.1198, 'tz': 5.5},
+    {'name': 'Coimbatore, Tamil Nadu', 'lat': 11.0168, 'lng': 76.9558, 'tz': 5.5},
+    {'name': 'Tiruchirappalli, Tamil Nadu', 'lat': 10.7905, 'lng': 78.7047, 'tz': 5.5},
+    {'name': 'Salem, Tamil Nadu', 'lat': 11.6643, 'lng': 78.1460, 'tz': 5.5},
+    {'name': 'Tirunelveli, Tamil Nadu', 'lat': 8.7139, 'lng': 77.7567, 'tz': 5.5},
+    {'name': 'Erode, Tamil Nadu', 'lat': 11.3410, 'lng': 77.7172, 'tz': 5.5},
+    {'name': 'Vellore, Tamil Nadu', 'lat': 12.9165, 'lng': 79.1325, 'tz': 5.5},
+    {'name': 'Thanjavur, Tamil Nadu', 'lat': 10.7870, 'lng': 79.1378, 'tz': 5.5},
+    {'name': 'Thoothukudi, Tamil Nadu', 'lat': 8.7642, 'lng': 78.1348, 'tz': 5.5},
+    {'name': 'Nagercoil, Tamil Nadu', 'lat': 8.1833, 'lng': 77.4119, 'tz': 5.5},
+    {'name': 'Dindigul, Tamil Nadu', 'lat': 10.3624, 'lng': 77.9695, 'tz': 5.5},
+    {'name': 'Kanchipuram, Tamil Nadu', 'lat': 12.8342, 'lng': 79.7036, 'tz': 5.5},
+    {'name': 'Hosur, Tamil Nadu', 'lat': 12.7409, 'lng': 77.8253, 'tz': 5.5},
+    {'name': 'Kumbakonam, Tamil Nadu', 'lat': 10.9617, 'lng': 79.3881, 'tz': 5.5},
+    {'name': 'Puducherry, India', 'lat': 11.9416, 'lng': 79.8083, 'tz': 5.5},
+    {'name': 'Bengaluru, Karnataka', 'lat': 12.9716, 'lng': 77.5946, 'tz': 5.5},
+    {'name': 'Hyderabad, Telangana', 'lat': 17.3850, 'lng': 78.4867, 'tz': 5.5},
+    {'name': 'Kochi, Kerala', 'lat': 9.9312, 'lng': 76.2673, 'tz': 5.5},
+    {'name': 'Mumbai, Maharashtra', 'lat': 19.0760, 'lng': 72.8777, 'tz': 5.5},
+    {'name': 'New Delhi, India', 'lat': 28.6139, 'lng': 77.2090, 'tz': 5.5},
+    {'name': 'Colombo, Sri Lanka', 'lat': 6.9271, 'lng': 79.8612, 'tz': 5.5},
+    {'name': 'Singapore', 'lat': 1.3521, 'lng': 103.8198, 'tz': 8.0},
+    {'name': 'Kuala Lumpur, Malaysia', 'lat': 3.1390, 'lng': 101.6869, 'tz': 8.0},
+    {'name': 'Dubai, UAE', 'lat': 25.2048, 'lng': 55.2708, 'tz': 4.0},
+    {'name': 'London, UK', 'lat': 51.5074, 'lng': -0.1278, 'tz': 0.0},
+  ];
+
+  static List<Map<String, dynamic>> searchLocal(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return [];
+    return knownCities.where((c) => c['name'].toString().toLowerCase().contains(q)).take(6).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> searchRemote(String query) async {
+    final q = query.trim();
+    if (_isFlutterTest || q.length < 3) return searchLocal(q);
+    final local = searchLocal(q);
+    try {
+      final client = HttpClient();
+      client.connectionTimeout = const Duration(seconds: 4);
+      final uri = Uri.parse('https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${Uri.encodeComponent(q)}');
+      final req = await client.getUrl(uri);
+      req.headers.set('User-Agent', 'AstroSubamApp/1.0');
+      final resp = await req.close();
+      final body = await resp.transform(utf8.decoder).join();
+      client.close();
+      final decoded = jsonDecode(body);
+      if (decoded is List) {
+        final merged = List<Map<String, dynamic>>.from(local);
+        for (final row in decoded) {
+          if (row is Map) {
+            final lat = double.tryParse(row['lat']?.toString() ?? '');
+            final lng = double.tryParse(row['lon']?.toString() ?? '');
+            final dn = (row['display_name'] ?? '').toString();
+            if (lat != null && lng != null && dn.isNotEmpty) {
+              final shortName = dn.split(',').take(3).join(',');
+              final isIndia = dn.contains('India') || (lat >= 6 && lat <= 37 && lng >= 68 && lng <= 98);
+              final tz = isIndia ? 5.5 : ((lng / 15.0) * 2).round() / 2.0;
+              if (!merged.any((m) => m['name'].toString().toLowerCase() == shortName.toLowerCase())) {
+                merged.add({'name': shortName, 'lat': lat, 'lng': lng, 'tz': tz});
+              }
+            }
+          }
+        }
+        return merged.take(8).toList();
+      }
+    } catch (_) {}
+    return local;
+  }
+}
+
 void openSouthIndianRasiKattamModal(
   BuildContext context, {
   String initialName = 'Devotee',
@@ -3067,8 +3142,12 @@ class SouthIndianRasiKattamSheet extends StatefulWidget {
 class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet> {
   late final TextEditingController _dateCtrl = TextEditingController(text: widget.initialDate);
   late final TextEditingController _timeCtrl = TextEditingController(text: widget.initialTime);
+  final TextEditingController _placeCtrl = TextEditingController();
   late final TextEditingController _latCtrl = TextEditingController(text: widget.initialLat);
   late final TextEditingController _lngCtrl = TextEditingController(text: widget.initialLng);
+  double _tz = 5.5;
+  List<Map<String, dynamic>> _placeMatches = [];
+  Timer? _locDebounce;
   String _ayanamsa = 'Lahiri';
   late String _lang;
   int _activeTab = 0;
@@ -3223,11 +3302,26 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
 
   @override
   void dispose() {
+    _locDebounce?.cancel();
     _dateCtrl.dispose();
     _timeCtrl.dispose();
+    _placeCtrl.dispose();
     _latCtrl.dispose();
     _lngCtrl.dispose();
     super.dispose();
+  }
+
+  void _onSheetPlaceChanged(String val) {
+    final local = AstroLocationHelper.searchLocal(val);
+    setState(() => _placeMatches = local);
+    _locDebounce?.cancel();
+    if (val.trim().length >= 3) {
+      _locDebounce = Timer(const Duration(milliseconds: 350), () async {
+        final merged = await AstroLocationHelper.searchRemote(val);
+        if (!mounted) return;
+        setState(() => _placeMatches = merged);
+      });
+    }
   }
 
   Future<void> _fetchChart() async {
@@ -3238,7 +3332,7 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
       'time': normTime,
       'lat': double.tryParse(_latCtrl.text.trim()) ?? 13.0827,
       'lng': double.tryParse(_lngCtrl.text.trim()) ?? 80.2707,
-      'timezone': 5.5,
+      'timezone': _tz,
       'ayanamsa': _ayanamsa,
     });
     if (!mounted) return;
@@ -3540,7 +3634,52 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _placeCtrl,
+                          onChanged: _onSheetPlaceChanged,
+                          style: const TextStyle(color: Color(0xFF111827), fontSize: 12),
+                          decoration: InputDecoration(
+                            labelText: _lang == 'ta' ? 'பிறந்த இடம் (ஊர் தேடவும்)' : (_lang == 'hi' ? 'जन्म स्थान (शहर खोजें)' : 'Birth Place (Search city...)'),
+                            labelStyle: const TextStyle(color: Color(0xFF4B5563), fontSize: 10),
+                            prefixIcon: const Icon(Icons.location_on_outlined, size: 16, color: Color(0xFF0B4A41)),
+                            isDense: true,
+                          ),
+                        ),
+                        if (_placeMatches.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(top: 4, bottom: 4),
+                            constraints: const BoxConstraints(maxHeight: 150),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                            ),
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: _placeMatches.length,
+                              itemBuilder: (_, idx) {
+                                final c = _placeMatches[idx];
+                                return ListTile(
+                                  dense: true,
+                                  visualDensity: VisualDensity.compact,
+                                  title: Text(c['name'].toString(), style: const TextStyle(color: Color(0xFF111827), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                  subtitle: Text('${(c['lat'] as num).toStringAsFixed(4)}, ${(c['lng'] as num).toStringAsFixed(4)}', style: const TextStyle(color: Color(0xFF6B7280), fontSize: 10)),
+                                  onTap: () {
+                                    setState(() {
+                                      _placeCtrl.text = c['name'].toString();
+                                      _latCtrl.text = (c['lat'] as num).toStringAsFixed(4);
+                                      _lngCtrl.text = (c['lng'] as num).toStringAsFixed(4);
+                                      _tz = (c['tz'] as num).toDouble();
+                                      _placeMatches = [];
+                                    });
+                                    _fetchChart();
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        const SizedBox(height: 6),
                         Row(
                           children: [
                             Expanded(child: TextField(controller: _latCtrl, style: const TextStyle(color: Color(0xFF111827), fontSize: 12), decoration: InputDecoration(labelText: _lang == 'ta' ? 'அட்சரேகை' : (_lang == 'hi' ? 'अक्षांश' : 'Lat'), labelStyle: const TextStyle(color: Color(0xFF4B5563), fontSize: 10), isDense: true))),
@@ -5570,50 +5709,25 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
   double _lng = 80.2707;
   double _tz = 5.5;
   List<Map<String, dynamic>> _cityMatches = [];
+  Timer? _locDebounce;
   bool _isLoading = false;
   Map<String, dynamic>? _kundaliData;
 
-  static const List<Map<String, dynamic>> _knownCities = [
-    {'name': 'Chennai, Tamil Nadu', 'lat': 13.0827, 'lng': 80.2707, 'tz': 5.5},
-    {'name': 'Thenkasi, Tamil Nadu', 'lat': 8.9598, 'lng': 77.3161, 'tz': 5.5},
-    {'name': 'Madurai, Tamil Nadu', 'lat': 9.9252, 'lng': 78.1198, 'tz': 5.5},
-    {'name': 'Coimbatore, Tamil Nadu', 'lat': 11.0168, 'lng': 76.9558, 'tz': 5.5},
-    {'name': 'Tiruchirappalli, Tamil Nadu', 'lat': 10.7905, 'lng': 78.7047, 'tz': 5.5},
-    {'name': 'Salem, Tamil Nadu', 'lat': 11.6643, 'lng': 78.1460, 'tz': 5.5},
-    {'name': 'Tirunelveli, Tamil Nadu', 'lat': 8.7139, 'lng': 77.7567, 'tz': 5.5},
-    {'name': 'Erode, Tamil Nadu', 'lat': 11.3410, 'lng': 77.7172, 'tz': 5.5},
-    {'name': 'Vellore, Tamil Nadu', 'lat': 12.9165, 'lng': 79.1325, 'tz': 5.5},
-    {'name': 'Thanjavur, Tamil Nadu', 'lat': 10.7870, 'lng': 79.1378, 'tz': 5.5},
-    {'name': 'Thoothukudi, Tamil Nadu', 'lat': 8.7642, 'lng': 78.1348, 'tz': 5.5},
-    {'name': 'Nagercoil, Tamil Nadu', 'lat': 8.1833, 'lng': 77.4119, 'tz': 5.5},
-    {'name': 'Dindigul, Tamil Nadu', 'lat': 10.3624, 'lng': 77.9695, 'tz': 5.5},
-    {'name': 'Kanchipuram, Tamil Nadu', 'lat': 12.8342, 'lng': 79.7036, 'tz': 5.5},
-    {'name': 'Hosur, Tamil Nadu', 'lat': 12.7409, 'lng': 77.8253, 'tz': 5.5},
-    {'name': 'Kumbakonam, Tamil Nadu', 'lat': 10.9617, 'lng': 79.3881, 'tz': 5.5},
-    {'name': 'Puducherry, India', 'lat': 11.9416, 'lng': 79.8083, 'tz': 5.5},
-    {'name': 'Bengaluru, Karnataka', 'lat': 12.9716, 'lng': 77.5946, 'tz': 5.5},
-    {'name': 'Hyderabad, Telangana', 'lat': 17.3850, 'lng': 78.4867, 'tz': 5.5},
-    {'name': 'Kochi, Kerala', 'lat': 9.9312, 'lng': 76.2673, 'tz': 5.5},
-    {'name': 'Mumbai, Maharashtra', 'lat': 19.0760, 'lng': 72.8777, 'tz': 5.5},
-    {'name': 'New Delhi, India', 'lat': 28.6139, 'lng': 77.2090, 'tz': 5.5},
-    {'name': 'Colombo, Sri Lanka', 'lat': 6.9271, 'lng': 79.8612, 'tz': 5.5},
-    {'name': 'Singapore', 'lat': 1.3521, 'lng': 103.8198, 'tz': 8.0},
-    {'name': 'Kuala Lumpur, Malaysia', 'lat': 3.1390, 'lng': 101.6869, 'tz': 8.0},
-    {'name': 'Dubai, UAE', 'lat': 25.2048, 'lng': 55.2708, 'tz': 4.0},
-    {'name': 'London, UK', 'lat': 51.5074, 'lng': -0.1278, 'tz': 0.0},
-  ];
-
   void _onPlaceChanged(String val) {
-    final q = val.trim().toLowerCase();
-    setState(() {
-      _cityMatches = q.isEmpty
-          ? []
-          : _knownCities.where((c) => c['name'].toString().toLowerCase().contains(q)).take(5).toList();
-    });
+    setState(() => _cityMatches = AstroLocationHelper.searchLocal(val));
+    _locDebounce?.cancel();
+    if (val.trim().length >= 3) {
+      _locDebounce = Timer(const Duration(milliseconds: 350), () async {
+        final merged = await AstroLocationHelper.searchRemote(val);
+        if (!mounted) return;
+        setState(() => _cityMatches = merged);
+      });
+    }
   }
 
   @override
   void dispose() {
+    _locDebounce?.cancel();
     _nameCtrl.dispose();
     _dobCtrl.dispose();
     _tobCtrl.dispose();
@@ -5623,7 +5737,7 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
 
   Future<void> _generateKundali() async {
     final placeTxt = _placeCtrl.text.trim().toLowerCase();
-    for (final c in _knownCities) {
+    for (final c in AstroLocationHelper.knownCities) {
       if (c['name'].toString().toLowerCase().startsWith(placeTxt.split(',').first.trim())) {
         _lat = (c['lat'] as num).toDouble();
         _lng = (c['lng'] as num).toDouble();
@@ -9202,24 +9316,50 @@ class _KundaliGeneratorDialogState extends State<KundaliGeneratorDialog> {
   final TextEditingController _nameCtrl = TextEditingController(text: 'Karthik R.');
   final TextEditingController _dobCtrl = TextEditingController(text: '1996-08-15');
   final TextEditingController _tobCtrl = TextEditingController(text: '10:30');
+  final TextEditingController _placeCtrl = TextEditingController(text: 'Chennai, Tamil Nadu');
+  double _lat = 13.0827;
+  double _lng = 80.2707;
+  double _tz = 5.5;
+  List<Map<String, dynamic>> _cityMatches = [];
+  Timer? _locDebounce;
   bool _loading = false;
   Map<String, dynamic>? _computed;
 
   @override
   void dispose() {
+    _locDebounce?.cancel();
     _nameCtrl.dispose();
     _dobCtrl.dispose();
     _tobCtrl.dispose();
+    _placeCtrl.dispose();
     super.dispose();
   }
 
+  void _onDialogPlaceChanged(String val) {
+    setState(() => _cityMatches = AstroLocationHelper.searchLocal(val));
+    _locDebounce?.cancel();
+    if (val.trim().length >= 3) {
+      _locDebounce = Timer(const Duration(milliseconds: 350), () async {
+        final merged = await AstroLocationHelper.searchRemote(val);
+        if (!mounted) return;
+        setState(() => _cityMatches = merged);
+      });
+    }
+  }
+
   Future<void> _compute() async {
-    setState(() => _loading = true);
+    setState(() {
+      _cityMatches = [];
+      _loading = true;
+    });
     final res = await ApiService.post('/kundali/generate.php', {
       'name': _nameCtrl.text.trim(),
       'dob': _dobCtrl.text.trim(),
       'tob': _tobCtrl.text.trim(),
-      'place': 'Chennai, Tamil Nadu',
+      'place': _placeCtrl.text.trim().isEmpty ? 'Chennai, Tamil Nadu' : _placeCtrl.text.trim(),
+      'lat': _lat,
+      'lon': _lng,
+      'tzone': _tz,
       'for_astrologer': true,
       'lang': AstroLocale.currentLang.value,
     });
@@ -9282,6 +9422,38 @@ class _KundaliGeneratorDialogState extends State<KundaliGeneratorDialog> {
               style: const TextStyle(color: Colors.white, fontSize: 11),
               decoration: const InputDecoration(labelText: 'TOB (HH:MM)', labelStyle: TextStyle(color: Colors.white54, fontSize: 10), isDense: true),
             ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _placeCtrl,
+              onChanged: _onDialogPlaceChanged,
+              style: const TextStyle(color: Colors.white, fontSize: 11),
+              decoration: const InputDecoration(labelText: 'Place (Search city...)', labelStyle: TextStyle(color: Colors.white54, fontSize: 10), isDense: true),
+            ),
+            if (_cityMatches.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 4),
+                constraints: const BoxConstraints(maxHeight: 110),
+                decoration: BoxDecoration(color: AstroTheme.emeraldNight, borderRadius: BorderRadius.circular(8)),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _cityMatches.length,
+                  itemBuilder: (_, idx) {
+                    final c = _cityMatches[idx];
+                    return ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      title: Text(c['name'].toString(), style: const TextStyle(color: Colors.white, fontSize: 11)),
+                      onTap: () => setState(() {
+                        _placeCtrl.text = c['name'].toString();
+                        _lat = (c['lat'] as num).toDouble();
+                        _lng = (c['lng'] as num).toDouble();
+                        _tz = (c['tz'] as num).toDouble();
+                        _cityMatches = [];
+                      }),
+                    );
+                  },
+                ),
+              ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -9297,6 +9469,8 @@ class _KundaliGeneratorDialogState extends State<KundaliGeneratorDialog> {
                     initialName: _nameCtrl.text.trim().isEmpty ? 'Devotee' : _nameCtrl.text.trim(),
                     initialDate: _dobCtrl.text.trim(),
                     initialTime: _tobCtrl.text.trim(),
+                    initialLat: _lat.toStringAsFixed(4),
+                    initialLng: _lng.toStringAsFixed(4),
                   );
                 },
                 icon: const Icon(Icons.grid_view, size: 14),
