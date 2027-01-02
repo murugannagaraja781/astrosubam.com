@@ -3232,9 +3232,10 @@ class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet>
 
   Future<void> _fetchChart() async {
     setState(() => _loading = true);
+    final normTime = _timeCtrl.text.trim().replaceAll('-', ':').replaceAll('.', ':');
     final res = await ApiService.post('/charts/full', {
       'date': _dateCtrl.text.trim(),
-      'time': _timeCtrl.text.trim(),
+      'time': normTime,
       'lat': double.tryParse(_latCtrl.text.trim()) ?? 13.0827,
       'lng': double.tryParse(_lngCtrl.text.trim()) ?? 80.2707,
       'timezone': 5.5,
@@ -9282,6 +9283,26 @@ class _KundaliGeneratorDialogState extends State<KundaliGeneratorDialog> {
               decoration: const InputDecoration(labelText: 'TOB (HH:MM)', labelStyle: TextStyle(color: Colors.white54, fontSize: 10), isDense: true),
             ),
             const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AstroTheme.royalGold,
+                  side: const BorderSide(color: AstroTheme.royalGold),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  openSouthIndianRasiKattamModal(
+                    context,
+                    initialName: _nameCtrl.text.trim().isEmpty ? 'Devotee' : _nameCtrl.text.trim(),
+                    initialDate: _dobCtrl.text.trim(),
+                    initialTime: _tobCtrl.text.trim(),
+                  );
+                },
+                icon: const Icon(Icons.grid_view, size: 14),
+                label: const Text('Open 4x4 Rasi & Dasha Chart', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+            ),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
