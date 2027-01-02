@@ -721,7 +721,7 @@ class KundaliEngine {
 
         // Vimshottari Dasha (exact timestamps + 5-level current chain: Dasha -> Bhukti -> Antaram -> Sookshma -> Prana)
         $utcTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min)) - (int)round($tz * 3600);
-        $secPerYear = 31556952.0; // 365.2425 days
+        $secPerYear = 31557600.0; // 365.25 days (Standard Vedic Julian Year)
         $dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
         $startLord = self::NAKSHATRAS[$moonNakIdx]['lord'];
         $startPos = array_search($startLord, $dashaOrder, true) ?: 0;
@@ -1022,6 +1022,7 @@ class KundaliEngine {
             ],
             'dasha' => [
                 'birthTs'            => $utcTs,
+                'birthDashaLord'     => $startLord,
                 'currentMahadasha'   => $currentMahadasha,
                 'currentMahadashaTa' => self::PLANET_LABELS[$currentMahadasha]['ta'] ?? $currentMahadasha,
                 'currentMahadashaHi' => self::PLANET_LABELS[$currentMahadasha]['hi'] ?? $currentMahadasha,
