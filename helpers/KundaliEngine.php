@@ -128,8 +128,8 @@ class KundaliEngine {
         ]);
 
         $ayanamsa = (float)($full['ayanamsaValue'] ?? 23.85);
-        $lagnaRasiIdx = (int)($full['lagnaSignIndex'] ?? 0);
-        $moonRasiIdx = (int)($full['moonSignIndex'] ?? 0);
+        $lagnaRasiIdx = 0;
+        $moonRasiIdx = 0;
         $nakIdx = 0;
         $pada = 1;
 
@@ -143,6 +143,7 @@ class KundaliEngine {
             $rasiIdx = (int)$fp['signIndex'];
             $degInRasi = (float)$fp['degreeInSign'];
             $houseNum = (int)$fp['house'];
+            if ($pKey === 'Lagna') $lagnaRasiIdx = $rasiIdx;
             $pNakIdx = 0;
             foreach (self::NAKSHATRAS as $ni => $nInfo) {
                 if ($nInfo['en'] === $fp['nakshatra']) {
@@ -151,6 +152,7 @@ class KundaliEngine {
                 }
             }
             if ($pKey === 'Moon') {
+                $moonRasiIdx = $rasiIdx;
                 $nakIdx = $pNakIdx;
                 $pada = (int)$fp['nakshatraPada'];
             }
