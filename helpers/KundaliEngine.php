@@ -118,139 +118,83 @@ class KundaliEngine {
             }
         }
 
-        $localHours = $hour + ($min / 60.0);
-        $utHours = $localHours - $tzone;
-        $jd = self::toJulianDay($year, $month, $day, $utHours);
-        $d = $jd - 2451545.0; // Days from J2000.0
-        $t = $d / 36525.0;
+        $full = self::calculateFullChart([
+            'date'     => sprintf('%04d-%02d-%02d', $year, $month, $day),
+            'time'     => sprintf('%02d:%02d', $hour, $min),
+            'lat'      => $lat,
+            'lng'      => $lon,
+            'timezone' => $tzone,
+            'ayanamsa' => 'Lahiri',
+        ]);
 
-        // Lahiri Ayanamsa (~23.85° at J2000 + ~50.29"/yr)
-        $ayanamsa = 23.853 + ($t * 1.397);
-
-        // Mean Solar Longitude (Tropical -> Sidereal)
-        $gSun = deg2rad(self::normDeg(357.529 + 0.98560028 * $d));
-        $qSun = self::normDeg(280.459 + 0.98564736 * $d);
-        $tropSun = self::normDeg($qSun + 1.915 * sin($gSun) + 0.020 * sin(2 * $gSun));
-        $sunSid = self::normDeg($tropSun - $ayanamsa);
-
-        // Mean Lunar Longitude (with equation of center + evection)
-        $lMoon = self::normDeg(218.316 + 13.176396 * $d);
-        $mMoon = deg2rad(self::normDeg(134.963 + 13.064993 * $d));
-        $dMoon = deg2rad(self::normDeg(297.850 + 12.190749 * $d));
-        $tropMoon = self::normDeg($lMoon + 6.289 * sin($mMoon) + 1.274 * sin(2 * $dMoon - $mMoon) + 0.658 * sin(2 * $dMoon));
-        $moonSid = self::normDeg($tropMoon - $ayanamsa);
-
-        // Mean heliocentric/geocentric approximations for outer/inner planets
-        $tropMars = self::normDeg(355.433 + 0.52402068 * $d + 10.691 * sin(deg2rad(19.373 + 0.52402068 * $d)) - 22.0 * sin(deg2rad(self::normDeg($qSun - (355.433 + 0.52402068 * $d)))) * 0.45);
-        $marsSid = self::normDeg($tropMars - $ayanamsa);
-
-        $mercElong = 22.0 * sin(deg2rad(174.795 + 4.09233445 * $d));
-        $mercSid = self::normDeg($sunSid + $mercElong);
-
-        $venusElong = 45.0 * sin(deg2rad(50.416 + 1.60213034 * $d));
-        $venusSid = self::normDeg($sunSid + $venusElong);
-
-        $mJup = deg2rad(self::normDeg(20.020 + 0.08308529 * $d));
-        $jupSid = self::normDeg(34.351 + 0.083091 * $d + 5.555 * sin($mJup) - $ayanamsa);
-
-        $mSat = deg2rad(self::normDeg(317.020 + 0.03344414 * $d));
-        $satSid = self::normDeg(50.077 + 0.033459 * $d + 6.358 * sin($mSat) - $ayanamsa);
-
-        // Rahu (Mean Lunar Node) & Ketu (180 deg opposite)
-        $rahuTrop = self::normDeg(125.0445 - 0.05295377 * $d);
-        $rahuSid = self::normDeg($rahuTrop - $ayanamsa);
-        $ketuSid = self::normDeg($rahuSid + 180.0);
-
-        // Ascendant (Lagna) calculation via Local Sidereal Time
-        $gmst = self::normDeg(280.46061837 + 360.98564736629 * $d);
-        $lstDeg = self::normDeg($gmst + $lon);
-        $ramc = deg2rad($lstDeg);
-        $eps = deg2rad(23.4393 - 0.0130 * $t);
-        $phi = deg2rad($lat);
-        $ascRad = atan2(cos($ramc), -(sin($eps) * tan($phi) + cos($eps) * sin($ramc)));
-        $tropAsc = self::normDeg(rad2deg($ascRad));
-        $lagnaSid = self::normDeg($tropAsc - $ayanamsa);
-
-        $rawPlanets = [
-            'Lagna'   => $lagnaSid,
-            'Sun'     => $sunSid,
-            'Moon'    => $moonSid,
-            'Mars'    => $marsSid,
-            'Mercury' => $mercSid,
-            'Jupiter' => $jupSid,
-            'Venus'   => $venusSid,
-            'Saturn'  => $satSid,
-            'Rahu'    => $rahuSid,
-            'Ketu'    => $ketuSid,
-        ];
-
-        $lagnaRasiIdx = (int)floor($lagnaSid / 30.0) % 12;
-        $moonRasiIdx = (int)floor($moonSid / 30.0) % 12;
-
-        // Nakshatra calculation from Moon Sidereal longitude (each 13°20' = 13.333333°)
-        $nakSpan = 360.0 / 27.0;
-        $nakIdx = (int)floor($moonSid / $nakSpan) % 27;
-        $nakOffset = fmod($moonSid, $nakSpan);
-        $pada = (int)floor($nakOffset / ($nakSpan / 4.0)) + 1;
-        $nakRemainingFrac = max(0.01, ($nakSpan - $nakOffset) / $nakSpan);
+        $ayanamsa = (float)($full['ayanamsaValue'] ?? 23.85);
+        $lagnaRasiIdx = (int)($full['lagnaSignIndex'] ?? 0);
+        $moonRasiIdx = (int)($full['moonSignIndex'] ?? 0);
+        $nakIdx = 0;
+        $pada = 1;
 
         // Planetary rows and 12-house map (1-indexed Rasi boxes 0..11)
         $planets = [];
         $rasiBoxes = array_fill(0, 12, []);
 
-        foreach ($rawPlanets as $pKey => $deg) {
-            $rasiIdx = (int)floor($deg / 30.0) % 12;
-            $degInRasi = fmod($deg, 30.0);
-            $houseNum = (($rasiIdx - $lagnaRasiIdx + 12) % 12) + 1;
-            $pNakIdx = (int)floor($deg / $nakSpan) % 27;
+        foreach ($full['planets'] as $fp) {
+            $pKey = ($fp['name'] === 'Ascendant') ? 'Lagna' : $fp['name'];
+            if (!isset(self::PLANET_LABELS[$pKey])) continue;
+            $rasiIdx = (int)$fp['signIndex'];
+            $degInRasi = (float)$fp['degreeInSign'];
+            $houseNum = (int)$fp['house'];
+            $pNakIdx = 0;
+            foreach (self::NAKSHATRAS as $ni => $nInfo) {
+                if ($nInfo['en'] === $fp['nakshatra']) {
+                    $pNakIdx = $ni;
+                    break;
+                }
+            }
+            if ($pKey === 'Moon') {
+                $nakIdx = $pNakIdx;
+                $pada = (int)$fp['nakshatraPada'];
+            }
 
             $meta = self::PLANET_LABELS[$pKey];
             $rasiBoxes[$rasiIdx][] = $meta['short'];
 
             $planets[] = [
-                'key'         => $pKey,
-                'name'        => $meta[$lang],
-                'short'       => $meta['short'],
-                'rasi_index'  => $rasiIdx,
-                'rasi'        => self::RASIS[$rasiIdx][$lang],
-                'rasi_en'     => self::RASIS[$rasiIdx]['en'],
-                'degree'      => round($degInRasi, 2),
-                'house'       => $houseNum,
-                'nakshatra'   => self::NAKSHATRAS[$pNakIdx][$lang],
-                'lord'        => self::RASIS[$rasiIdx]['lord'],
+                'key'              => $pKey,
+                'name'             => $meta[$lang],
+                'short'            => $meta['short'],
+                'rasi_index'       => $rasiIdx,
+                'rasi'             => self::RASIS[$rasiIdx][$lang],
+                'rasi_en'          => self::RASIS[$rasiIdx]['en'],
+                'degree'           => round($degInRasi, 2),
+                'degree_formatted' => $fp['degreeFormatted'] ?? self::formatDms($degInRasi),
+                'house'            => $houseNum,
+                'nakshatra'        => self::NAKSHATRAS[$pNakIdx][$lang],
+                'lord'             => self::RASIS[$rasiIdx]['lord'],
+                'is_retrograde'    => !empty($fp['isRetrograde']),
             ];
         }
 
-        // Vimshottari Mahadasha sequence starting from Moon Nakshatra Lord
-        $dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
-        $startLord = self::NAKSHATRAS[$nakIdx]['lord'];
-        $startPos = array_search($startLord, $dashaOrder, true) ?: 0;
-        $balanceYears = round(self::DASHA_YEARS[$startLord] * $nakRemainingFrac, 1);
-
+        // Vimshottari Mahadasha sequence from high-precision calculateFullChart()
+        $dashaData = $full['dasha'] ?? [];
+        $startLord = $dashaData['birthDashaLord'] ?? self::NAKSHATRAS[$nakIdx]['lord'];
+        $balanceYears = (float)($dashaData['birthBalanceYears'] ?? 0.0);
+        $currentDashaLord = $dashaData['currentMahadasha'] ?? $startLord;
+        $nowTs = time();
         $dashas = [];
-        $curAge = 0.0;
-        $birthYear = $year;
-        $userAge = max(0, (int)date('Y') - $birthYear);
-        $currentDashaLord = $startLord;
 
-        for ($i = 0; $i < 9; $i++) {
-            $lord = $dashaOrder[($startPos + $i) % 9];
-            $dur = ($i === 0) ? $balanceYears : (float)self::DASHA_YEARS[$lord];
-            $startYr = (int)round($birthYear + $curAge);
-            $endYr = (int)round($birthYear + $curAge + $dur);
-            $isCurrent = ((int)date('Y') >= $startYr && (int)date('Y') <= $endYr);
-            if ($isCurrent) {
-                $currentDashaLord = $lord;
-            }
+        foreach (($dashaData['mahadashas'] ?? []) as $md) {
+            $lord = $md['lord'];
+            $isCurrent = ($nowTs >= (int)$md['startTs'] && $nowTs <= (int)$md['endTs']);
             $dashas[] = [
                 'lord'       => self::PLANET_LABELS[$lord][$lang] ?? $lord,
                 'lord_en'    => $lord,
-                'years'      => $dur,
-                'start_year' => $startYr,
-                'end_year'   => $endYr,
+                'years'      => round((float)$md['years'], 2),
+                'start_year' => (int)$md['startYear'],
+                'end_year'   => (int)$md['endYear'],
+                'start_date' => $md['startDate'] ?? '',
+                'end_date'   => $md['endDate'] ?? '',
                 'is_current' => $isCurrent,
             ];
-            $curAge += $dur;
         }
 
         // Dosha Evaluation
@@ -334,6 +278,7 @@ class KundaliEngine {
             'planets'          => $planets,
             'rasi_boxes'       => $rasiBoxes,
             'dashas'           => $dashas,
+            'dasha_full'       => $dashaData,
             'report_url'       => 'https://astrosubam.com/api/kundali/report.php?' . $queryStr,
             'external_pdf_url' => $externalPdfUrl,
         ];
@@ -772,7 +717,7 @@ class KundaliEngine {
         $moonNakIdx = (int)floor($moonLon / $nakSpan) % 27;
         $moonOffset = fmod($moonLon, $nakSpan);
         $moonPada = (int)floor($moonOffset / ($nakSpan / 4.0)) + 1;
-        $nakRemFrac = max(0.01, ($nakSpan - $moonOffset) / $nakSpan);
+        $nakRemFrac = max(0.0001, ($nakSpan - $moonOffset) / $nakSpan);
 
         // Vimshottari Dasha (exact timestamps + 5-level current chain: Dasha -> Bhukti -> Antaram -> Sookshma -> Prana)
         $utcTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min)) - (int)round($tz * 3600);
