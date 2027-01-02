@@ -604,7 +604,13 @@ try {
                     </select>
                     <input type="date" id="k-dob" value="1996-08-15" required class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
                     <input type="time" id="k-tob" value="10:30" required class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
-                    <input type="text" id="k-place" value="Chennai, Tamil Nadu" placeholder="Birth Place" required class="bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
+                    <div class="relative">
+                        <input type="text" id="k-place" value="Chennai, Tamil Nadu" placeholder="Birth Place (Type city...)" autocomplete="off" required oninput="searchKundaliLocation(this.value, 'k')" onfocus="searchKundaliLocation(this.value, 'k')" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-slate-900 focus:border-[#0B4A41] focus:outline-none">
+                        <input type="hidden" id="k-lat" value="13.0827">
+                        <input type="hidden" id="k-lng" value="80.2707">
+                        <input type="hidden" id="k-tzone" value="5.5">
+                        <div id="k-place-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-56 overflow-y-auto text-left text-xs"></div>
+                    </div>
                     <button type="submit" id="k-submit-btn" class="btn-gold rounded-xl p-3 font-bold flex items-center justify-center gap-1.5">
                         <i data-lucide="sparkles" class="w-4 h-4"></i> ஜாதகம் கணிக்குக
                     </button>
@@ -2214,17 +2220,124 @@ try {
             }
         }
 
+        const ASTRO_CITIES = [
+            { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lng: 80.2707, tz: 5.5 },
+            { name: 'Madurai, Tamil Nadu, India', lat: 9.9252, lng: 78.1198, tz: 5.5 },
+            { name: 'Coimbatore, Tamil Nadu, India', lat: 11.0168, lng: 76.9558, tz: 5.5 },
+            { name: 'Tiruchirappalli, Tamil Nadu, India', lat: 10.7905, lng: 78.7047, tz: 5.5 },
+            { name: 'Salem, Tamil Nadu, India', lat: 11.6643, lng: 78.1460, tz: 5.5 },
+            { name: 'Tirunelveli, Tamil Nadu, India', lat: 8.7139, lng: 77.7567, tz: 5.5 },
+            { name: 'Erode, Tamil Nadu, India', lat: 11.3410, lng: 77.7172, tz: 5.5 },
+            { name: 'Vellore, Tamil Nadu, India', lat: 12.9165, lng: 79.1325, tz: 5.5 },
+            { name: 'Thanjavur, Tamil Nadu, India', lat: 10.7870, lng: 79.1378, tz: 5.5 },
+            { name: 'Thoothukudi, Tamil Nadu, India', lat: 8.7642, lng: 78.1348, tz: 5.5 },
+            { name: 'Nagercoil, Tamil Nadu, India', lat: 8.1833, lng: 77.4119, tz: 5.5 },
+            { name: 'Dindigul, Tamil Nadu, India', lat: 10.3624, lng: 77.9695, tz: 5.5 },
+            { name: 'Kanchipuram, Tamil Nadu, India', lat: 12.8342, lng: 79.7036, tz: 5.5 },
+            { name: 'Hosur, Tamil Nadu, India', lat: 12.7409, lng: 77.8253, tz: 5.5 },
+            { name: 'Karur, Tamil Nadu, India', lat: 10.9601, lng: 78.0766, tz: 5.5 },
+            { name: 'Kumbakonam, Tamil Nadu, India', lat: 10.9617, lng: 79.3881, tz: 5.5 },
+            { name: 'Cuddalore, Tamil Nadu, India', lat: 11.7480, lng: 79.7714, tz: 5.5 },
+            { name: 'Puducherry, India', lat: 11.9416, lng: 79.8083, tz: 5.5 },
+            { name: 'Bengaluru, Karnataka, India', lat: 12.9716, lng: 77.5946, tz: 5.5 },
+            { name: 'Hyderabad, Telangana, India', lat: 17.3850, lng: 78.4867, tz: 5.5 },
+            { name: 'Kochi, Kerala, India', lat: 9.9312, lng: 76.2673, tz: 5.5 },
+            { name: 'Thiruvananthapuram, Kerala, India', lat: 8.5241, lng: 76.9366, tz: 5.5 },
+            { name: 'Mumbai, Maharashtra, India', lat: 19.0760, lng: 72.8777, tz: 5.5 },
+            { name: 'New Delhi, India', lat: 28.6139, lng: 77.2090, tz: 5.5 },
+            { name: 'Kolkata, West Bengal, India', lat: 22.5726, lng: 88.3639, tz: 5.5 },
+            { name: 'Colombo, Sri Lanka', lat: 6.9271, lng: 79.8612, tz: 5.5 },
+            { name: 'Jaffna, Sri Lanka', lat: 9.6615, lng: 80.0255, tz: 5.5 },
+            { name: 'Singapore', lat: 1.3521, lng: 103.8198, tz: 8.0 },
+            { name: 'Kuala Lumpur, Malaysia', lat: 3.1390, lng: 101.6869, tz: 8.0 },
+            { name: 'Dubai, UAE', lat: 25.2048, lng: 55.2708, tz: 4.0 },
+            { name: 'London, UK', lat: 51.5074, lng: -0.1278, tz: 0.0 },
+            { name: 'New York, USA', lat: 40.7128, lng: -74.0060, tz: -5.0 }
+        ];
+        let _locTimer = null;
+        function renderLocDropdown(prefix, items) {
+            const dd = document.getElementById(prefix + '-place-dropdown');
+            if (!dd) return;
+            if (!items || !items.length) {
+                dd.classList.add('hidden');
+                return;
+            }
+            dd.innerHTML = '';
+            items.forEach(it => {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-0 text-slate-800 flex justify-between items-center gap-2';
+                row.innerHTML = `<span class="truncate font-semibold">${it.name}</span><span class="text-[10px] text-slate-400 shrink-0">${Number(it.lat).toFixed(2)}, ${Number(it.lng).toFixed(2)}</span>`;
+                row.onclick = () => {
+                    const inp = document.getElementById(prefix + '-place');
+                    const latEl = document.getElementById(prefix + '-lat');
+                    const lngEl = document.getElementById(prefix + '-lng');
+                    const tzEl = document.getElementById(prefix + '-tzone');
+                    if (inp) inp.value = it.name;
+                    if (latEl) latEl.value = Number(it.lat).toFixed(4);
+                    if (lngEl) lngEl.value = Number(it.lng).toFixed(4);
+                    if (tzEl) tzEl.value = it.tz;
+                    dd.classList.add('hidden');
+                };
+                dd.appendChild(row);
+            });
+            dd.classList.remove('hidden');
+        }
+        function searchKundaliLocation(q, prefix) {
+            const query = (q || '').trim().toLowerCase();
+            const localMatches = query
+                ? ASTRO_CITIES.filter(c => c.name.toLowerCase().includes(query)).slice(0, 6)
+                : ASTRO_CITIES.slice(0, 8);
+            renderLocDropdown(prefix, localMatches);
+            if (_locTimer) clearTimeout(_locTimer);
+            if (query.length < 3) return;
+            _locTimer = setTimeout(async () => {
+                try {
+                    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' + encodeURIComponent(q.trim()));
+                    const rows = await r.json();
+                    if (!Array.isArray(rows) || !rows.length) return;
+                    const remote = rows.map(row => {
+                        const lat = parseFloat(row.lat);
+                        const lng = parseFloat(row.lon);
+                        const dn = String(row.display_name || '');
+                        const isIndia = dn.includes('India') || (lat >= 6 && lat <= 37 && lng >= 68 && lng <= 98);
+                        const tz = isIndia ? 5.5 : Math.round((lng / 15) * 2) / 2;
+                        return { name: dn.split(',').slice(0, 3).join(','), lat, lng, tz };
+                    });
+                    const merged = [...localMatches];
+                    remote.forEach(rm => {
+                        if (!merged.some(m => m.name.toLowerCase() === rm.name.toLowerCase())) merged.push(rm);
+                    });
+                    renderLocDropdown(prefix, merged.slice(0, 8));
+                } catch (_) {}
+            }, 320);
+        }
+        document.addEventListener('click', (ev) => {
+            const dd = document.getElementById('k-place-dropdown');
+            const inp = document.getElementById('k-place');
+            if (dd && inp && !dd.contains(ev.target) && ev.target !== inp) {
+                dd.classList.add('hidden');
+            }
+        });
+
         async function generateWebKundali(e) {
             e.preventDefault();
             const btn = document.getElementById('k-submit-btn');
             if (btn) btn.disabled = true;
             try {
+                const kLat = parseFloat(document.getElementById('k-lat')?.value || '13.0827') || 13.0827;
+                const kLng = parseFloat(document.getElementById('k-lng')?.value || '80.2707') || 80.2707;
+                const kTz = parseFloat(document.getElementById('k-tzone')?.value || '5.5');
+                const tzVal = isNaN(kTz) ? 5.5 : kTz;
                 const payload = {
                     name: document.getElementById('k-name').value.trim(),
                     gender: document.getElementById('k-gender').value,
                     dob: document.getElementById('k-dob').value,
                     tob: document.getElementById('k-tob').value,
                     place: document.getElementById('k-place').value.trim(),
+                    lat: kLat,
+                    lon: kLng,
+                    tzone: tzVal,
                     lang: currentLang || 'ta'
                 };
                 const res = await fetch(getApiEndpoint('/kundali/generate.php'), {
@@ -2238,31 +2351,42 @@ try {
                     const s = k.summary;
                     const d = k.dosha;
                     document.getElementById('kr-title').textContent = `${k.profile.name} — ஜாதக சுருக்கம் (Kundali Summary)`;
-                    document.getElementById('kr-subtitle').textContent = `${k.profile.dob} • ${k.profile.tob} • ${k.profile.place} (Ayanamsa: ${s.ayanamsa}°)`;
+                    document.getElementById('kr-subtitle').textContent = `${k.profile.dob} • ${k.profile.tob} • ${k.profile.place} (Lat: ${kLat.toFixed(2)}, Lng: ${kLng.toFixed(2)}, Ayanamsa: ${s.ayanamsa}°)`;
                     const relReportUrl = getApiEndpoint('/kundali/report.php') + '?' + new URLSearchParams(payload).toString();
                     document.getElementById('kr-pdf-link').href = k.external_pdf_url || relReportUrl;
+
+                    const chainArr = (k.dasha_full && Array.isArray(k.dasha_full.currentChain)) ? k.dasha_full.currentChain : [];
+                    const chainText = chainArr.slice(0, 3).map(c => currentLang === 'ta' ? (c.lordTa || c.lord) : (currentLang === 'hi' ? (c.lordHi || c.lord) : c.lord)).join(' → ');
 
                     document.getElementById('kr-summary-grid').innerHTML = `
                         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="text-slate-500 block text-[10px]">லக்னம் (Lagna)</span><b class="text-[#0B4A41] text-sm">${s.lagna}</b></div>
                         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="text-slate-500 block text-[10px]">ராசி (Moon Sign)</span><b class="text-amber-800 text-sm">${s.rasi}</b></div>
                         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="text-slate-500 block text-[10px]">நட்சத்திரம் (Nakshatra)</span><b class="text-[#0B4A41] text-sm">${s.nakshatra} (பாதம் ${s.pada})</b></div>
-                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="text-slate-500 block text-[10px]">நடப்பு தசை &amp; தோஷம்</span><b class="text-slate-900 text-xs">${s.current_dasha}</b><span class="block text-[10px] text-amber-700 mt-0.5">${d.manglik_text}</span></div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="text-slate-500 block text-[10px]">நடப்பு தசா புத்தி &amp; தோஷம்</span><b class="text-slate-900 text-xs">${chainText || s.current_dasha}</b><span class="block text-[10px] text-amber-700 mt-0.5">${d.manglik_text}</span></div>
                     `;
                     try {
                         const fullRes = await fetch(getApiEndpoint('/charts/full'), {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ date: payload.dob, time: payload.tob, lat: 13.0827, lng: 80.2707, timezone: 5.5, ayanamsa: 'Lahiri' })
+                            body: JSON.stringify({ date: payload.dob, time: payload.tob, lat: kLat, lng: kLng, timezone: tzVal, ayanamsa: 'Lahiri' })
                         });
                         const fj = await fullRes.json();
                         if (fj.planets) {
                             const tb = fj.tharabalam || {};
                             const hr = fj.horai || {};
+                            const fullChain = (fj.dasha && Array.isArray(fj.dasha.currentChain)) ? fj.dasha.currentChain : [];
+                            const dashaHtml = fullChain.slice(0, 3).map(c => {
+                                const nm = currentLang === 'ta' ? (c.lordTa || c.lord) : (currentLang === 'hi' ? (c.lordHi || c.lord) : c.lord);
+                                return `<span class="px-2 py-0.5 rounded bg-white border border-emerald-200 font-semibold">${nm} <small class="text-slate-500">(${c.startDate}–${c.endDate})</small></span>`;
+                            }).join(' <span class="text-emerald-700">→</span> ');
                             document.getElementById('kr-rasi-kattam-preview').innerHTML = `
-                                <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-800 flex flex-wrap gap-4 justify-between items-center">
-                                    <span><b>தாரபலம்:</b> ${tb.nameTa || tb.nameEn || '-'} (${tb.status || ''})</span>
-                                    <span><b>ஹோரை:</b> ${hr.lordTa || hr.lordEn || '-'} (${hr.startTime || ''}–${hr.endTime || ''})</span>
-                                    <a href="kundli_chart.php?date=${encodeURIComponent(payload.dob)}&time=${encodeURIComponent(payload.tob)}" class="bg-[#0B4A41] text-white px-3 py-1.5 rounded-lg font-bold">View White 4x4 Rasi &amp; Navamsa Kattam &rarr;</a>
+                                <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-800 space-y-2">
+                                    ${dashaHtml ? `<div class="flex flex-wrap items-center gap-1.5"><b>தசா / புத்தி / அந்தரம்:</b> ${dashaHtml}</div>` : ''}
+                                    <div class="flex flex-wrap gap-4 justify-between items-center">
+                                        <span><b>தாரபலம்:</b> ${tb.nameTa || tb.nameEn || '-'} (${tb.status || ''})</span>
+                                        <span><b>ஹோரை:</b> ${hr.lordTa || hr.lordEn || '-'} (${hr.startTime || ''}–${hr.endTime || ''})</span>
+                                        <a href="kundli_chart.php?date=${encodeURIComponent(payload.dob)}&time=${encodeURIComponent(payload.tob)}&lat=${encodeURIComponent(kLat)}&lng=${encodeURIComponent(kLng)}&timezone=${encodeURIComponent(tzVal)}&lang=${encodeURIComponent(currentLang || 'ta')}" class="bg-[#0B4A41] text-white px-3 py-1.5 rounded-lg font-bold">View White 4x4 Rasi &amp; Navamsa Kattam &rarr;</a>
+                                    </div>
                                 </div>
                             `;
                         }

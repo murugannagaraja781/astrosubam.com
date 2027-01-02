@@ -224,8 +224,13 @@ $pick = static function (array $arr, string $base, string $sfx, string $fallback
   <form class="form-bar" method="get">
     <input type="date" name="date" value="<?= htmlspecialchars($chart['meta']['date']) ?>" />
     <input type="time" name="time" value="<?= htmlspecialchars($chart['meta']['time']) ?>" />
-    <input type="number" step="0.0001" name="lat" value="<?= $lat ?>" style="width:95px" placeholder="Lat" />
-    <input type="number" step="0.0001" name="lng" value="<?= $lng ?>" style="width:95px" placeholder="Lng" />
+    <div style="position:relative;display:inline-block;">
+      <input type="text" id="kc-place" name="place" value="<?= htmlspecialchars((string)($_GET['place'] ?? 'Chennai, Tamil Nadu')) ?>" placeholder="City / Place..." autocomplete="off" oninput="searchKcLoc(this.value)" onfocus="searchKcLoc(this.value)" style="width:170px;" />
+      <div id="kc-place-dd" style="display:none;position:absolute;left:0;top:100%;margin-top:4px;width:260px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,0.14);z-index:99;max-height:220px;overflow-y:auto;"></div>
+    </div>
+    <input type="number" step="0.0001" id="kc-lat" name="lat" value="<?= $lat ?>" style="width:88px" placeholder="Lat" />
+    <input type="number" step="0.0001" id="kc-lng" name="lng" value="<?= $lng ?>" style="width:88px" placeholder="Lng" />
+    <input type="hidden" id="kc-tz" name="timezone" value="<?= $tz ?>" />
     <select name="ayanamsa">
       <option value="Lahiri" <?= $ayan === 'Lahiri' ? 'selected' : '' ?>>Lahiri</option>
       <option value="KP" <?= $ayan === 'KP' ? 'selected' : '' ?>>KP</option>
@@ -570,6 +575,84 @@ function openKundliTab(paneId, btn) {
   }
 
   renderDasha();
+})();
+
+(function () {
+  var cities = [
+    { name: 'Chennai, Tamil Nadu', lat: 13.0827, lng: 80.2707, tz: 5.5 },
+    { name: 'Madurai, Tamil Nadu', lat: 9.9252, lng: 78.1198, tz: 5.5 },
+    { name: 'Coimbatore, Tamil Nadu', lat: 11.0168, lng: 76.9558, tz: 5.5 },
+    { name: 'Tiruchirappalli, Tamil Nadu', lat: 10.7905, lng: 78.7047, tz: 5.5 },
+    { name: 'Salem, Tamil Nadu', lat: 11.6643, lng: 78.1460, tz: 5.5 },
+    { name: 'Tirunelveli, Tamil Nadu', lat: 8.7139, lng: 77.7567, tz: 5.5 },
+    { name: 'Erode, Tamil Nadu', lat: 11.3410, lng: 77.7172, tz: 5.5 },
+    { name: 'Vellore, Tamil Nadu', lat: 12.9165, lng: 79.1325, tz: 5.5 },
+    { name: 'Thanjavur, Tamil Nadu', lat: 10.7870, lng: 79.1378, tz: 5.5 },
+    { name: 'Nagercoil, Tamil Nadu', lat: 8.1833, lng: 77.4119, tz: 5.5 },
+    { name: 'Puducherry, India', lat: 11.9416, lng: 79.8083, tz: 5.5 },
+    { name: 'Bengaluru, Karnataka', lat: 12.9716, lng: 77.5946, tz: 5.5 },
+    { name: 'Hyderabad, Telangana', lat: 17.3850, lng: 78.4867, tz: 5.5 },
+    { name: 'Kochi, Kerala', lat: 9.9312, lng: 76.2673, tz: 5.5 },
+    { name: 'Mumbai, Maharashtra', lat: 19.0760, lng: 72.8777, tz: 5.5 },
+    { name: 'New Delhi, India', lat: 28.6139, lng: 77.2090, tz: 5.5 },
+    { name: 'Singapore', lat: 1.3521, lng: 103.8198, tz: 8.0 },
+    { name: 'Kuala Lumpur, Malaysia', lat: 3.1390, lng: 101.6869, tz: 8.0 },
+    { name: 'Dubai, UAE', lat: 25.2048, lng: 55.2708, tz: 4.0 },
+    { name: 'London, UK', lat: 51.5074, lng: -0.1278, tz: 0.0 }
+  ];
+  var kcTimer = null;
+  function renderDd(items) {
+    var dd = document.getElementById('kc-place-dd');
+    if (!dd) return;
+    if (!items || !items.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.style.cssText = 'display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-bottom:1px solid #f1f5f9;background:#fff;cursor:pointer;font-size:12px;color:#0f172a;font-weight:600;';
+      b.textContent = it.name + ' (' + Number(it.lat).toFixed(2) + ', ' + Number(it.lng).toFixed(2) + ')';
+      b.onclick = function () {
+        document.getElementById('kc-place').value = it.name;
+        document.getElementById('kc-lat').value = Number(it.lat).toFixed(4);
+        document.getElementById('kc-lng').value = Number(it.lng).toFixed(4);
+        document.getElementById('kc-tz').value = it.tz;
+        dd.style.display = 'none';
+      };
+      dd.appendChild(b);
+    });
+    dd.style.display = 'block';
+  }
+  window.searchKcLoc = function (val) {
+    var q = (val || '').trim().toLowerCase();
+    var local = q ? cities.filter(function (c) { return c.name.toLowerCase().indexOf(q) !== -1; }).slice(0, 6) : cities.slice(0, 8);
+    renderDd(local);
+    if (kcTimer) clearTimeout(kcTimer);
+    if (q.length < 3) return;
+    kcTimer = setTimeout(function () {
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' + encodeURIComponent(val.trim()))
+        .then(function (r) { return r.json(); })
+        .then(function (rows) {
+          if (!Array.isArray(rows) || !rows.length) return;
+          var merged = local.slice();
+          rows.forEach(function (row) {
+            var lat = parseFloat(row.lat), lng = parseFloat(row.lon);
+            var dn = String(row.display_name || '');
+            var isIndia = dn.indexOf('India') !== -1 || (lat >= 6 && lat <= 37 && lng >= 68 && lng <= 98);
+            var tz = isIndia ? 5.5 : Math.round((lng / 15) * 2) / 2;
+            var nm = dn.split(',').slice(0, 3).join(',');
+            if (!merged.some(function (m) { return m.name.toLowerCase() === nm.toLowerCase(); })) {
+              merged.push({ name: nm, lat: lat, lng: lng, tz: tz });
+            }
+          });
+          renderDd(merged.slice(0, 8));
+        }).catch(function () {});
+    }, 320);
+  };
+  document.addEventListener('click', function (ev) {
+    var dd = document.getElementById('kc-place-dd');
+    var inp = document.getElementById('kc-place');
+    if (dd && inp && !dd.contains(ev.target) && ev.target !== inp) dd.style.display = 'none';
+  });
 })();
 </script>
 </body>
