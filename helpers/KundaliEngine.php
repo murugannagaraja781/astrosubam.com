@@ -489,10 +489,10 @@ class KundaliEngine {
         $jd = self::toJulianDay($year, $month, $day, $utHours);
         $t = ($jd - 2451545.0) / 36525.0;
 
-        // Ayanamsa: Lahiri (~23°51'11" at J2000) vs KP (~23°45'11" at J2000)
+        // Ayanamsa: Lahiri (~23°51'23" at J2000) vs KP (~23°45'11" at J2000)
         $ayanamsaDeg = ($ayanamsaType === 'KP')
             ? (23.753055 + ($t * 1.39697))
-            : (23.853055 + ($t * 1.39697));
+            : (23.856472222222 + (1.396041666666 * $t) + (0.000308333333 * $t * $t));
 
         $tropNow = self::computeTropicalSnapshot($jd, $lat, $lng);
         $tropNext = self::computeTropicalSnapshot($jd + 0.02, $lat, $lng);
@@ -757,7 +757,7 @@ class KundaliEngine {
                 'startTs'     => (int)round($sTs),
                 'endTs'       => (int)round($eTs),
                 'fullStartTs' => (int)round($fullStartTs),
-                'startDate'   => gmdate('d-m-Y', (int)round($sTs + ($tz * 3600))),
+                'startDate'   => gmdate('d-m-Y', (int)round($fullStartTs + ($tz * 3600))),
                 'endDate'     => gmdate('d-m-Y', (int)round($eTs + ($tz * 3600))),
                 'subPeriods'  => self::buildDashaSubPeriods($lord, $fullStartTs, $eTs, 2, $tz),
             ];
