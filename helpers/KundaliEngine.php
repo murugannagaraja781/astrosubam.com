@@ -108,7 +108,7 @@ class KundaliEngine {
 
         $hour = 10;
         $min = 30;
-        if (preg_match('/(\d{1,2}):(\d{2})\s*(AM|PM)?/i', $tob, $m)) {
+        if (preg_match('/(\d{1,2})[:.\-\s](\d{2})\s*(AM|PM)?/i', $tob, $m)) {
             $hour = (int)$m[1];
             $min = (int)$m[2];
             if (!empty($m[3])) {
@@ -476,7 +476,7 @@ class KundaliEngine {
 
         $hour = 10;
         $min = 30;
-        if (preg_match('/(\d{1,2}):(\d{2})\s*(AM|PM)?/i', $timeStr, $m)) {
+        if (preg_match('/(\d{1,2})[:.\-\s](\d{2})\s*(AM|PM)?/i', $timeStr, $m)) {
             $hour = max(0, min(23, (int)$m[1]));
             $min = max(0, min(59, (int)$m[2]));
             if (!empty($m[3])) {
