@@ -209,6 +209,28 @@ $pick = static function (array $arr, string $base, string $sfx, string $fallback
     th, td { padding: 10px 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
     th { background: #0B4A41; color: #FACC15; font-weight: 700; }
     tr:hover td { background: #F8FAFC; }
+
+    .dasha-layout { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: start; }
+    .dasha-tables-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .dasha-box { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .dasha-box-hdr { background: #5C1A0B; color: #FFFFFF; font-size: 13px; font-weight: 800; text-align: center; padding: 8px 10px; }
+    .dasha-tbl { width: 100%; border-collapse: collapse; font-size: 12px; border: none; border-radius: 0; }
+    .dasha-tbl th { background: #F8FAFC; color: #334155; font-size: 11px; padding: 7px 9px; border-bottom: 1px solid #E2E8F0; }
+    .dasha-tbl td { padding: 7px 9px; border-bottom: 1px solid #F1F5F9; cursor: pointer; font-weight: 600; color: #0F172A; }
+    .dasha-tbl tr.is-selected td { background: #FEF3C7; color: #9A3412; font-weight: 800; }
+    .dasha-tbl tr.is-now td:first-child { border-left: 3px solid #0B4A41; }
+    .dasha-current-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 18px 16px; text-align: center; box-shadow: 0 4px 16px rgba(15,23,42,0.06); position: sticky; top: 16px; }
+    .dasha-current-card h3 { margin: 0 0 14px; color: #5C1A0B; font-size: 17px; font-weight: 800; border-bottom: 1px solid #F1F5F9; padding-bottom: 10px; }
+    .dasha-cur-line { font-size: 14px; font-weight: 800; color: #1E3A8A; margin: 7px 0; }
+    .dasha-cur-age { margin-top: 14px; padding-top: 12px; border-top: 1px solid #F1F5F9; font-size: 13px; font-weight: 800; color: #B45309; }
+    .dasha-cur-span { margin-top: 6px; font-size: 12px; font-weight: 700; color: #0284C7; }
+    @media (max-width: 960px) {
+      .dasha-layout { grid-template-columns: 1fr; }
+      .dasha-current-card { position: static; }
+    }
+    @media (max-width: 640px) {
+      .dasha-tables-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -411,34 +433,44 @@ $pick = static function (array $arr, string $base, string $sfx, string $fallback
     </table>
 
     <div class="panel" style="margin-top:16px;">
-      <h2><span>🪐 <?= htmlspecialchars($t['dashaTimeline']) ?> (<?= $lang === 'ta' ? 'திசா → புத்தி → அந்தரம் → சூட்சமம் → பிராணம்' : ($lang === 'hi' ? 'दशा → भुक्ति → अंतर → सूक्ष्म → प्राण' : 'Dasha → Bhukti → Antaram → Sookshma → Prana') ?>)</span></h2>
-      <?php if (!empty($dasha['currentChain'])): ?>
-      <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
-        <div style="font-size:11px;font-weight:800;color:#0B4A41;margin-bottom:6px;">
-          <?= $lang === 'ta' ? 'தற்போது நடக்கும் 5-நிலை தசா புத்தி:' : ($lang === 'hi' ? 'वर्तमान 5-स्तरीय दशा क्रम:' : 'Current Running 5-Level Dasha:') ?>
+      <h2><span>🪐 <?= htmlspecialchars($t['dashaTimeline']) ?> (<?= $lang === 'ta' ? 'தசைகள் • புத்திகள் • அந்தரம் • சூட்சமம்' : ($lang === 'hi' ? 'दशा • भुक्ति • अंतर • सूक्ष्म' : 'Dasha • Bhukti • Antaram • Sookshma') ?>)</span></h2>
+      <div class="dasha-layout">
+        <div class="dasha-tables-grid">
+          <div class="dasha-box">
+            <div class="dasha-box-hdr"><?= $lang === 'ta' ? 'தசைகள்' : ($lang === 'hi' ? 'दशाएं' : 'Mahadasha') ?></div>
+            <table class="dasha-tbl">
+              <thead><tr><th><?= $lang === 'ta' ? 'தசை' : 'Lord' ?></th><th><?= $lang === 'ta' ? 'ஆரம்பம்' : 'Start' ?></th><th><?= $lang === 'ta' ? 'முடிவு' : 'End' ?></th></tr></thead>
+              <tbody id="tbl-maha"></tbody>
+            </table>
+          </div>
+          <div class="dasha-box">
+            <div class="dasha-box-hdr"><?= $lang === 'ta' ? 'புத்திகள்' : ($lang === 'hi' ? 'भुक्ति' : 'Bhukti') ?></div>
+            <table class="dasha-tbl">
+              <thead><tr><th><?= $lang === 'ta' ? 'புத்தி' : 'Lord' ?></th><th><?= $lang === 'ta' ? 'ஆரம்பம்' : 'Start' ?></th><th><?= $lang === 'ta' ? 'முடிவு' : 'End' ?></th></tr></thead>
+              <tbody id="tbl-bhukti"></tbody>
+            </table>
+          </div>
+          <div class="dasha-box">
+            <div class="dasha-box-hdr"><?= $lang === 'ta' ? 'அந்தரம்' : ($lang === 'hi' ? 'अंतर' : 'Antaram') ?></div>
+            <table class="dasha-tbl">
+              <thead><tr><th><?= $lang === 'ta' ? 'அந்தரம்' : 'Lord' ?></th><th><?= $lang === 'ta' ? 'ஆரம்பம்' : 'Start' ?></th><th><?= $lang === 'ta' ? 'முடிவு' : 'End' ?></th></tr></thead>
+              <tbody id="tbl-antaram"></tbody>
+            </table>
+          </div>
+          <div class="dasha-box">
+            <div class="dasha-box-hdr"><?= $lang === 'ta' ? 'சூட்சமம்' : ($lang === 'hi' ? 'सूक्ष्म' : 'Sookshma') ?></div>
+            <table class="dasha-tbl">
+              <thead><tr><th><?= $lang === 'ta' ? 'சூட்சமம்' : 'Lord' ?></th><th><?= $lang === 'ta' ? 'ஆரம்பம்' : 'Start' ?></th><th><?= $lang === 'ta' ? 'முடிவு' : 'End' ?></th></tr></thead>
+              <tbody id="tbl-sookshma"></tbody>
+            </table>
+          </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <?php
-            $lvlNames = [
-              'ta' => ['mahadasha' => 'திசா', 'bhukti' => 'புத்தி', 'antaram' => 'அந்தரம்', 'sookshma' => 'சூட்சமம்', 'prana' => 'பிராணம்'],
-              'hi' => ['mahadasha' => 'दशा', 'bhukti' => 'भुक्ति', 'antaram' => 'अंतर', 'sookshma' => 'सूक्ष्म', 'prana' => 'प्राण'],
-              'en' => ['mahadasha' => 'Dasha', 'bhukti' => 'Bhukti', 'antaram' => 'Antaram', 'sookshma' => 'Sookshma', 'prana' => 'Prana'],
-            ];
-            foreach ($dasha['currentChain'] as $ci => $cNode):
-              $lvlLbl = $lvlNames[$lang][$cNode['level']] ?? $cNode['level'];
-          ?>
-            <?php if ($ci > 0): ?><span style="color:#64748B;font-weight:800;">→</span><?php endif; ?>
-            <span style="background:#FFFFFF;border:1px solid #86EFAC;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;color:#0F172A;">
-              <?= htmlspecialchars($lvlLbl . ': ' . $pick($cNode, 'lord', $sfx)) ?>
-              <span style="font-size:10px;color:#64748B;font-weight:600;">(<?= htmlspecialchars($cNode['endDate']) ?>)</span>
-            </span>
-          <?php endforeach; ?>
+
+        <div class="dasha-current-card" id="dasha-current-box">
+          <h3><?= $lang === 'ta' ? 'நடப்பு தசா புத்தி' : ($lang === 'hi' ? 'वर्तमान दशा भुक्ति' : 'Current Dasha Bhukti') ?></h3>
+          <div id="dasha-current-lines"></div>
         </div>
       </div>
-      <?php endif; ?>
-
-      <div id="dasha-breadcrumb" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;"></div>
-      <div id="dasha-grid" class="kv-grid"></div>
     </div>
   </div>
 </div>
@@ -462,23 +494,19 @@ function openKundliTab(paneId, btn) {
     hi: { Ketu: 'केतु', Venus: 'शुक्र', Sun: 'सूर्य', Moon: 'चंद्र', Mars: 'मंगल', Rahu: 'राहु', Jupiter: 'गुरु', Saturn: 'शनि', Mercury: 'बुध' },
     en: { Ketu: 'Ketu', Venus: 'Venus', Sun: 'Sun', Moon: 'Moon', Mars: 'Mars', Rahu: 'Rahu', Jupiter: 'Jupiter', Saturn: 'Saturn', Mercury: 'Mercury' }
   };
-  var lvlTitles = {
-    ta: ['திசா (Mahadasha)', 'புத்தி (Bhukti)', 'அந்தரம் (Antaram)', 'சூட்சமம் (Sookshma)', 'பிராணம் (Prana)'],
-    hi: ['महादशा', 'भुक्ति (अंतर्दशा)', 'प्रत्यंतर (अंतर)', 'सूक्ष्म', 'प्राण'],
-    en: ['Mahadasha', 'Bhukti', 'Antaram', 'Sookshma', 'Prana']
-  };
-  var tapHint = lang === 'ta' ? 'தட்டவும் →' : (lang === 'hi' ? 'चुनें →' : 'Drill →');
-  var runningBadge = lang === 'ta' ? 'நடப்பு' : (lang === 'hi' ? 'वर्तमान' : 'Active');
   var birthTs = dashaData.birthTs || 0;
   var nowSec = Math.floor(Date.now() / 1000);
-  var stack = []; // [{lord, fullStartTs, endTs}]
 
   function fmtDate(ts) {
-    var d = new Date(ts * 1000);
+    var d = new Date((ts + 19800) * 1000);
     var dd = String(d.getUTCDate()).padStart(2, '0');
     var mm = String(d.getUTCMonth() + 1).padStart(2, '0');
     var yy = d.getUTCFullYear();
     return dd + '-' + mm + '-' + yy;
+  }
+
+  function lName(lord) {
+    return (labels[lang] && labels[lang][lord]) || lord;
   }
 
   function buildChildren(parentLord, fullStartTs, endTs) {
@@ -504,77 +532,104 @@ function openKundliTab(paneId, btn) {
     return out;
   }
 
-  function renderDasha() {
-    var bc = document.getElementById('dasha-breadcrumb');
-    var grid = document.getElementById('dasha-grid');
-    if (!bc || !grid) return;
-    var level = stack.length; // 0..4
-    var titles = lvlTitles[lang] || lvlTitles.en;
+  function findActiveIdx(list) {
+    for (var i = 0; i < list.length; i++) {
+      if (nowSec >= list[i].startTs && nowSec <= list[i].endTs) return i;
+    }
+    return 0;
+  }
 
-    bc.innerHTML = '';
-    var rootBtn = document.createElement('button');
-    rootBtn.type = 'button';
-    rootBtn.className = 'tab-btn' + (level === 0 ? ' active' : '');
-    rootBtn.style.padding = '6px 11px';
-    rootBtn.style.fontSize = '12px';
-    rootBtn.textContent = titles[0];
-    rootBtn.onclick = function () { stack = []; renderDasha(); };
-    bc.appendChild(rootBtn);
+  var mahaList = (dashaData.mahadashas || []).map(function (m) {
+    return { lord: m.lord, fullStartTs: m.fullStartTs, startTs: m.startTs, endTs: m.endTs };
+  });
+  var selM = findActiveIdx(mahaList);
+  var selB = 0;
+  var selA = 0;
+  var selS = 0;
 
-    stack.forEach(function (node, idx) {
-      var sep = document.createElement('span');
-      sep.textContent = '›';
-      sep.style.fontWeight = '800';
-      sep.style.color = '#64748B';
-      bc.appendChild(sep);
-
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tab-btn' + (idx === stack.length - 1 ? ' active' : '');
-      b.style.padding = '6px 11px';
-      b.style.fontSize = '12px';
-      b.textContent = ((labels[lang] && labels[lang][node.lord]) || node.lord) + ' (' + titles[idx + 1] + ')';
-      b.onclick = function () { stack = stack.slice(0, idx + 1); renderDasha(); };
-      bc.appendChild(b);
-    });
-
-    var items = level === 0
-      ? (dashaData.mahadashas || []).map(function (m) {
-          return { lord: m.lord, fullStartTs: m.fullStartTs, startTs: m.startTs, endTs: m.endTs };
-        })
-      : buildChildren(stack[level - 1].lord, stack[level - 1].fullStartTs, stack[level - 1].endTs);
-
-    grid.innerHTML = '';
-    items.forEach(function (it) {
+  function renderTable(tbodyId, list, selectedIdx, onSelect) {
+    var tb = document.getElementById(tbodyId);
+    if (!tb) return;
+    tb.innerHTML = '';
+    list.forEach(function (it, idx) {
+      var tr = document.createElement('tr');
       var isNow = nowSec >= it.startTs && nowSec <= it.endTs;
-      var card = document.createElement('div');
-      card.className = 'kv-card';
-      card.style.cursor = level < 4 ? 'pointer' : 'default';
-      if (isNow) {
-        card.style.borderColor = '#0B4A41';
-        card.style.background = '#ECFDF5';
-      }
-      var lName = (labels[lang] && labels[lang][it.lord]) || it.lord;
-      card.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<span class="kv-label">' + fmtDate(it.startTs) + ' – ' + fmtDate(it.endTs) + '</span>' +
-          (isNow ? '<span class="badge-ok" style="font-size:10px;padding:2px 7px;">' + runningBadge + '</span>' : '') +
-        '</div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">' +
-          '<span class="kv-val" style="margin:0;">' + lName + '</span>' +
-          (level < 4 ? '<span style="font-size:11px;color:#0B4A41;font-weight:700;">' + tapHint + '</span>' : '') +
-        '</div>';
-      if (level < 4) {
-        card.onclick = function () {
-          stack.push({ lord: it.lord, fullStartTs: it.fullStartTs, endTs: it.endTs });
-          renderDasha();
-        };
-      }
-      grid.appendChild(card);
+      if (idx === selectedIdx) tr.classList.add('is-selected');
+      if (isNow) tr.classList.add('is-now');
+      tr.innerHTML = '<td>' + lName(it.lord) + '</td><td>' + fmtDate(it.startTs) + '</td><td>' + fmtDate(it.endTs) + '</td>';
+      tr.onclick = function () { onSelect(idx); };
+      tb.appendChild(tr);
     });
   }
 
-  renderDasha();
+  function calcAgeText() {
+    if (!birthTs) return '';
+    var b = new Date((birthTs + 19800) * 1000);
+    var n = new Date((nowSec + 19800) * 1000);
+    var yrs = n.getUTCFullYear() - b.getUTCFullYear();
+    var mos = n.getUTCMonth() - b.getUTCMonth();
+    var days = n.getUTCDate() - b.getUTCDate();
+    if (days < 0) {
+      mos -= 1;
+      var prevDays = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 0)).getUTCDate();
+      days += prevDays;
+    }
+    if (mos < 0) {
+      yrs -= 1;
+      mos += 12;
+    }
+    if (lang === 'ta') return 'வயது : ' + yrs + ' வ, ' + mos + ' மா, ' + days + ' நா';
+    if (lang === 'hi') return 'आयु : ' + yrs + ' व, ' + mos + ' मा, ' + days + ' दि';
+    return 'Age : ' + yrs + ' Y, ' + mos + ' M, ' + days + ' D';
+  }
+
+  function renderAll(autoPickNow) {
+    if (!mahaList.length) return;
+    var bhuktiList = buildChildren(mahaList[selM].lord, mahaList[selM].fullStartTs, mahaList[selM].endTs);
+    if (autoPickNow) selB = findActiveIdx(bhuktiList);
+    if (selB >= bhuktiList.length) selB = 0;
+
+    var antaramList = bhuktiList.length ? buildChildren(bhuktiList[selB].lord, bhuktiList[selB].fullStartTs, bhuktiList[selB].endTs) : [];
+    if (autoPickNow) selA = findActiveIdx(antaramList);
+    if (selA >= antaramList.length) selA = 0;
+
+    var sookshmaList = antaramList.length ? buildChildren(antaramList[selA].lord, antaramList[selA].fullStartTs, antaramList[selA].endTs) : [];
+    if (autoPickNow) selS = findActiveIdx(sookshmaList);
+    if (selS >= sookshmaList.length) selS = 0;
+
+    renderTable('tbl-maha', mahaList, selM, function (idx) {
+      selM = idx; selB = 0; selA = 0; selS = 0; renderAll(false);
+    });
+    renderTable('tbl-bhukti', bhuktiList, selB, function (idx) {
+      selB = idx; selA = 0; selS = 0; renderAll(false);
+    });
+    renderTable('tbl-antaram', antaramList, selA, function (idx) {
+      selA = idx; selS = 0; renderAll(false);
+    });
+    renderTable('tbl-sookshma', sookshmaList, selS, function (idx) {
+      selS = idx; renderAll(false);
+    });
+
+    var curEl = document.getElementById('dasha-current-lines');
+    if (curEl) {
+      var lbls = lang === 'ta'
+        ? ['தசை', 'புத்தி', 'அந்தரம்', 'சூட்சமம்']
+        : (lang === 'hi' ? ['दशा', 'भुक्ति', 'अंतर', 'सूक्ष्म'] : ['Dasha', 'Bhukti', 'Antaram', 'Sookshma']);
+      var mNode = mahaList[selM];
+      var bNode = bhuktiList[selB];
+      var aNode = antaramList[selA];
+      var sNode = sookshmaList[selS];
+      curEl.innerHTML =
+        '<div class="dasha-cur-line">' + lbls[0] + ': ' + (mNode ? lName(mNode.lord) : '-') + '</div>' +
+        '<div class="dasha-cur-line">' + lbls[1] + ': ' + (bNode ? lName(bNode.lord) : '-') + '</div>' +
+        '<div class="dasha-cur-line">' + lbls[2] + ': ' + (aNode ? lName(aNode.lord) : '-') + '</div>' +
+        '<div class="dasha-cur-line">' + lbls[3] + ': ' + (sNode ? lName(sNode.lord) : '-') + '</div>' +
+        '<div class="dasha-cur-age">' + calcAgeText() + '</div>' +
+        (sNode ? '<div class="dasha-cur-span">' + fmtDate(sNode.startTs) + ' - ' + fmtDate(sNode.endTs) + '</div>' : '');
+    }
+  }
+
+  renderAll(true);
 })();
 
 (function () {
