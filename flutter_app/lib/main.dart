@@ -3019,13 +3019,26 @@ class _CallForegroundBridge {
   }
 }
 
-void openSouthIndianRasiKattamModal(BuildContext context, {String initialName = 'Devotee'}) {
+void openSouthIndianRasiKattamModal(
+  BuildContext context, {
+  String initialName = 'Devotee',
+  String initialDate = '1996-08-15',
+  String initialTime = '10:30',
+  String initialLat = '13.0827',
+  String initialLng = '80.2707',
+}) {
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => Scaffold(
         backgroundColor: const Color(0xFF0B4A41),
         body: SafeArea(
-          child: SouthIndianRasiKattamSheet(initialName: initialName),
+          child: SouthIndianRasiKattamSheet(
+            initialName: initialName,
+            initialDate: initialDate,
+            initialTime: initialTime,
+            initialLat: initialLat,
+            initialLng: initialLng,
+          ),
         ),
       ),
     ),
@@ -3034,17 +3047,28 @@ void openSouthIndianRasiKattamModal(BuildContext context, {String initialName = 
 
 class SouthIndianRasiKattamSheet extends StatefulWidget {
   final String initialName;
-  const SouthIndianRasiKattamSheet({super.key, this.initialName = 'Devotee'});
+  final String initialDate;
+  final String initialTime;
+  final String initialLat;
+  final String initialLng;
+  const SouthIndianRasiKattamSheet({
+    super.key,
+    this.initialName = 'Devotee',
+    this.initialDate = '1996-08-15',
+    this.initialTime = '10:30',
+    this.initialLat = '13.0827',
+    this.initialLng = '80.2707',
+  });
 
   @override
   State<SouthIndianRasiKattamSheet> createState() => _SouthIndianRasiKattamSheetState();
 }
 
 class _SouthIndianRasiKattamSheetState extends State<SouthIndianRasiKattamSheet> {
-  final TextEditingController _dateCtrl = TextEditingController(text: '1996-08-15');
-  final TextEditingController _timeCtrl = TextEditingController(text: '10:30');
-  final TextEditingController _latCtrl = TextEditingController(text: '13.0827');
-  final TextEditingController _lngCtrl = TextEditingController(text: '80.2707');
+  late final TextEditingController _dateCtrl = TextEditingController(text: widget.initialDate);
+  late final TextEditingController _timeCtrl = TextEditingController(text: widget.initialTime);
+  late final TextEditingController _latCtrl = TextEditingController(text: widget.initialLat);
+  late final TextEditingController _lngCtrl = TextEditingController(text: widget.initialLng);
   String _ayanamsa = 'Lahiri';
   late String _lang;
   int _activeTab = 0;
@@ -5541,8 +5565,51 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
   final TextEditingController _dobCtrl = TextEditingController(text: '1996-08-15');
   final TextEditingController _tobCtrl = TextEditingController(text: '10:30');
   final TextEditingController _placeCtrl = TextEditingController(text: 'Chennai, Tamil Nadu');
+  double _lat = 13.0827;
+  double _lng = 80.2707;
+  double _tz = 5.5;
+  List<Map<String, dynamic>> _cityMatches = [];
   bool _isLoading = false;
   Map<String, dynamic>? _kundaliData;
+
+  static const List<Map<String, dynamic>> _knownCities = [
+    {'name': 'Chennai, Tamil Nadu', 'lat': 13.0827, 'lng': 80.2707, 'tz': 5.5},
+    {'name': 'Thenkasi, Tamil Nadu', 'lat': 8.9598, 'lng': 77.3161, 'tz': 5.5},
+    {'name': 'Madurai, Tamil Nadu', 'lat': 9.9252, 'lng': 78.1198, 'tz': 5.5},
+    {'name': 'Coimbatore, Tamil Nadu', 'lat': 11.0168, 'lng': 76.9558, 'tz': 5.5},
+    {'name': 'Tiruchirappalli, Tamil Nadu', 'lat': 10.7905, 'lng': 78.7047, 'tz': 5.5},
+    {'name': 'Salem, Tamil Nadu', 'lat': 11.6643, 'lng': 78.1460, 'tz': 5.5},
+    {'name': 'Tirunelveli, Tamil Nadu', 'lat': 8.7139, 'lng': 77.7567, 'tz': 5.5},
+    {'name': 'Erode, Tamil Nadu', 'lat': 11.3410, 'lng': 77.7172, 'tz': 5.5},
+    {'name': 'Vellore, Tamil Nadu', 'lat': 12.9165, 'lng': 79.1325, 'tz': 5.5},
+    {'name': 'Thanjavur, Tamil Nadu', 'lat': 10.7870, 'lng': 79.1378, 'tz': 5.5},
+    {'name': 'Thoothukudi, Tamil Nadu', 'lat': 8.7642, 'lng': 78.1348, 'tz': 5.5},
+    {'name': 'Nagercoil, Tamil Nadu', 'lat': 8.1833, 'lng': 77.4119, 'tz': 5.5},
+    {'name': 'Dindigul, Tamil Nadu', 'lat': 10.3624, 'lng': 77.9695, 'tz': 5.5},
+    {'name': 'Kanchipuram, Tamil Nadu', 'lat': 12.8342, 'lng': 79.7036, 'tz': 5.5},
+    {'name': 'Hosur, Tamil Nadu', 'lat': 12.7409, 'lng': 77.8253, 'tz': 5.5},
+    {'name': 'Kumbakonam, Tamil Nadu', 'lat': 10.9617, 'lng': 79.3881, 'tz': 5.5},
+    {'name': 'Puducherry, India', 'lat': 11.9416, 'lng': 79.8083, 'tz': 5.5},
+    {'name': 'Bengaluru, Karnataka', 'lat': 12.9716, 'lng': 77.5946, 'tz': 5.5},
+    {'name': 'Hyderabad, Telangana', 'lat': 17.3850, 'lng': 78.4867, 'tz': 5.5},
+    {'name': 'Kochi, Kerala', 'lat': 9.9312, 'lng': 76.2673, 'tz': 5.5},
+    {'name': 'Mumbai, Maharashtra', 'lat': 19.0760, 'lng': 72.8777, 'tz': 5.5},
+    {'name': 'New Delhi, India', 'lat': 28.6139, 'lng': 77.2090, 'tz': 5.5},
+    {'name': 'Colombo, Sri Lanka', 'lat': 6.9271, 'lng': 79.8612, 'tz': 5.5},
+    {'name': 'Singapore', 'lat': 1.3521, 'lng': 103.8198, 'tz': 8.0},
+    {'name': 'Kuala Lumpur, Malaysia', 'lat': 3.1390, 'lng': 101.6869, 'tz': 8.0},
+    {'name': 'Dubai, UAE', 'lat': 25.2048, 'lng': 55.2708, 'tz': 4.0},
+    {'name': 'London, UK', 'lat': 51.5074, 'lng': -0.1278, 'tz': 0.0},
+  ];
+
+  void _onPlaceChanged(String val) {
+    final q = val.trim().toLowerCase();
+    setState(() {
+      _cityMatches = q.isEmpty
+          ? []
+          : _knownCities.where((c) => c['name'].toString().toLowerCase().contains(q)).take(5).toList();
+    });
+  }
 
   @override
   void dispose() {
@@ -5554,12 +5621,27 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
   }
 
   Future<void> _generateKundali() async {
-    setState(() => _isLoading = true);
+    final placeTxt = _placeCtrl.text.trim().toLowerCase();
+    for (final c in _knownCities) {
+      if (c['name'].toString().toLowerCase().startsWith(placeTxt.split(',').first.trim())) {
+        _lat = (c['lat'] as num).toDouble();
+        _lng = (c['lng'] as num).toDouble();
+        _tz = (c['tz'] as num).toDouble();
+        break;
+      }
+    }
+    setState(() {
+      _cityMatches = [];
+      _isLoading = true;
+    });
     final res = await ApiService.post('/kundali/generate.php', {
       'name': _nameCtrl.text.trim().isEmpty ? 'Devotee' : _nameCtrl.text.trim(),
       'dob': _dobCtrl.text.trim(),
       'tob': _tobCtrl.text.trim(),
       'place': _placeCtrl.text.trim(),
+      'lat': _lat,
+      'lon': _lng,
+      'tzone': _tz,
       'lang': AstroLocale.currentLang.value,
     });
     if (!mounted) return;
@@ -5575,8 +5657,9 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
     final summary = (kData['summary'] as Map?) ?? {};
     final rawPlanets = (kData['planets'] as List?) ?? [];
     final lang = AstroLocale.currentLang.value;
-    final rasiShorts = ['Mes', 'Ris', 'Mit', 'Kad', 'Sim', 'Kan', 'Thu', 'Vri', 'Dha', 'Mak', 'Kum', 'Mee'];
+    final rasiShorts = _SouthIndianRasiKattamSheetState._signsByLang[lang] ?? _SouthIndianRasiKattamSheetState._signsByLang['en']!;
     final pMap = _SouthIndianRasiKattamSheetState._planetShortByLang[lang] ?? _SouthIndianRasiKattamSheetState._planetShortByLang['en']!;
+    final lagnaIdx = safeInt(summary['lagna_index'], -1);
 
     final Map<int, List<Map<String, dynamic>>> grouped = {for (int i = 0; i < 12; i++) i: []};
     for (final rp in rawPlanets) {
@@ -5588,16 +5671,17 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
 
     Widget cell(int idx) {
       final items = grouped[idx] ?? [];
+      final isLagna = idx == lagnaIdx;
       return Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFEAB308), width: 0.9),
+          color: isLagna ? const Color(0xFFFEFCE8) : Colors.white,
+          border: Border.all(color: const Color(0xFFEAB308), width: isLagna ? 1.4 : 0.9),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(rasiShorts[idx], style: const TextStyle(color: Color(0xFF6B7280), fontSize: 8)),
+            Text(rasiShorts[idx], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7280), fontSize: 7.5)),
             const SizedBox(height: 2),
             Wrap(
               spacing: 4,
@@ -5606,7 +5690,8 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
                 final key = (p['key'] ?? '').toString();
                 final labelKey = key == 'Lagna' ? 'Ascendant' : key;
                 final base = pMap[labelKey] ?? (p['short'] ?? '').toString();
-                final deg = safeDouble(p['degree'], 0.0).floor().toString().padLeft(2, '0');
+                final isRetro = p['is_retrograde'] == true && key != 'Lagna' && key != 'Rahu' && key != 'Ketu';
+                final deg = safeDouble(p['degree'], 0.0).floor().toString().padLeft(2, '0') + (isRetro ? '*' : '');
                 final color = _SouthIndianRasiKattamSheetState._planetColors[labelKey] ?? const Color(0xFF111827);
                 return RichText(
                   text: TextSpan(
@@ -5696,9 +5781,46 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
                     children: [
                       Expanded(child: _kField(_nameCtrl, 'Name')),
                       const SizedBox(width: 8),
-                      Expanded(child: _kField(_placeCtrl, 'Place')),
+                      Expanded(
+                        child: TextField(
+                          controller: _placeCtrl,
+                          onChanged: _onPlaceChanged,
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          decoration: InputDecoration(
+                            labelText: 'Place',
+                            labelStyle: const TextStyle(color: AstroTheme.textMint, fontSize: 11),
+                            filled: true,
+                            fillColor: AstroTheme.emeraldNight,
+                            isDense: true,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
+                  if (_cityMatches.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      decoration: BoxDecoration(
+                        color: AstroTheme.emeraldNight,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AstroTheme.solarYellow.withAlpha(80)),
+                      ),
+                      child: Column(
+                        children: _cityMatches.map((c) => ListTile(
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          title: Text(c['name'].toString(), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                          onTap: () => setState(() {
+                            _placeCtrl.text = c['name'].toString();
+                            _lat = (c['lat'] as num).toDouble();
+                            _lng = (c['lng'] as num).toDouble();
+                            _tz = (c['tz'] as num).toDouble();
+                            _cityMatches = [];
+                          }),
+                        )).toList(),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -5732,6 +5854,26 @@ class _DailyKundliScreenState extends State<DailyKundliScreen> {
                     ),
                     const SizedBox(height: 10),
                     _buildSouthIndianChart(_kundaliData!),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AstroTheme.solarYellow,
+                          side: const BorderSide(color: AstroTheme.solarYellow),
+                        ),
+                        onPressed: () => openSouthIndianRasiKattamModal(
+                          context,
+                          initialName: _nameCtrl.text.trim().isEmpty ? 'Devotee' : _nameCtrl.text.trim(),
+                          initialDate: _dobCtrl.text.trim(),
+                          initialTime: _tobCtrl.text.trim(),
+                          initialLat: _lat.toStringAsFixed(4),
+                          initialLng: _lng.toStringAsFixed(4),
+                        ),
+                        icon: const Icon(Icons.grid_view, size: 16),
+                        label: const Text('Full 4x4 Rasi, Navamsa & Dasha Bhukti', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
                   ],
                 ],
               ),
