@@ -327,40 +327,32 @@ class KundaliEngine {
         $xE = $rEarth * cos($lEarth);
         $yE = $rEarth * sin($lEarth);
 
-        // Moon geocentric tropical (Full Meeus Ch. 47 Table 47.A + A1/A2/A3 + Nutation)
-        $lMoon = self::normDeg(218.3164477 + 481267.88123421 * $t - 0.0015786 * $t * $t + ($t * $t * $t) / 538841.0 - ($t * $t * $t * $t) / 65194000.0);
-        $dMoonDeg = self::normDeg(297.8501921 + 445267.1114034 * $t - 0.0018819 * $t * $t + ($t * $t * $t) / 545868.0 - ($t * $t * $t * $t) / 113065000.0);
-        $mMoonDeg = self::normDeg(134.9633964 + 477198.8675055 * $t + 0.0087414 * $t * $t + ($t * $t * $t) / 69699.0 - ($t * $t * $t * $t) / 14712000.0);
-        $fMoonDeg = self::normDeg(93.2720950 + 483202.0175233 * $t - 0.0036539 * $t * $t - ($t * $t * $t) / 3526000.0 + ($t * $t * $t * $t) / 863310000.0);
+        // Moon geocentric tropical (Meeus Ch. 47 main periodic terms + Nutation)
+        $lMoon = self::normDeg(218.3164477 + 481267.88123421 * $t - 0.0015786 * $t * $t);
+        $dMoonDeg = self::normDeg(297.8501921 + 445267.1114034 * $t - 0.0018819 * $t * $t);
+        $mMoonDeg = self::normDeg(134.9633964 + 477198.8675055 * $t + 0.0087414 * $t * $t);
+        $fMoonDeg = self::normDeg(93.2720950 + 483202.0175233 * $t - 0.0036539 * $t * $t);
         $dM = deg2rad($dMoonDeg);
         $mM = deg2rad($mMoonDeg);
         $fM = deg2rad($fMoonDeg);
         $eCorr = 1.0 - 0.002516 * $t - 0.0000074 * $t * $t;
-        $eCorr2 = $eCorr * $eCorr;
-        $terms47A = [
-            [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],[0,1,0,0,-185116],
-            [0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],[2,0,1,0,53322],[2,-1,0,0,45758],
-            [0,1,-1,0,-40923],[1,0,0,0,-34720],[0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],
-            [0,0,1,-2,10980],[4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
-            [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],[2,0,2,0,3994],
-            [4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],[2,0,-1,2,-2602],[2,-1,-2,0,2390],
-            [1,0,1,0,-2348],[2,-2,0,0,2236],[0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],
-            [2,0,1,-2,-1773],[2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],
-            [2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],[2,1,-2,0,691],
-            [2,-1,0,-2,596],[4,0,1,0,549],[0,0,4,0,537],[4,-1,0,0,520],[1,0,-2,0,-487],
-            [2,1,0,-2,-399],[0,0,2,-2,-381],[1,1,1,0,351],[3,0,-2,0,-340],[4,0,-3,0,330],
-            [2,-1,2,0,327],[0,2,1,0,-323],[1,1,-1,0,299],[2,0,3,0,294],
-        ];
-        $sumL = 0.0;
-        foreach ($terms47A as [$cD, $cM, $cMp, $cF, $coef]) {
-            $arg = $cD * $dM + $cM * $gEarth + $cMp * $mM + $cF * $fM;
-            $mult = ($cM === 0) ? 1.0 : ((abs($cM) === 1) ? $eCorr : $eCorr2);
-            $sumL += $coef * $mult * sin($arg);
-        }
-        $a1 = deg2rad(self::normDeg(119.75 + 131.849 * $t));
-        $a2 = deg2rad(self::normDeg(53.09 + 479264.290 * $t));
-        $sumL += 3958.0 * sin($a1) + 1962.0 * sin(deg2rad($lMoon) - $fM) + 318.0 * sin($a2);
-        $moonTrop = self::normDeg($lMoon + ($sumL / 1000000.0) + $deltaPsi);
+        $moonTrop = self::normDeg(
+            $lMoon
+            + 6.288774 * sin($mM)
+            + 1.274027 * sin(2.0 * $dM - $mM)
+            + 0.658314 * sin(2.0 * $dM)
+            + 0.213618 * sin(2.0 * $mM)
+            - 0.185116 * $eCorr * sin($gEarth)
+            - 0.114332 * sin(2.0 * $fM)
+            + 0.058793 * sin(2.0 * $dM - 2.0 * $mM)
+            + 0.057066 * $eCorr * sin(2.0 * $dM - $gEarth - $mM)
+            + 0.053322 * sin(2.0 * $dM + $mM)
+            + 0.045758 * $eCorr * sin(2.0 * $dM - $gEarth)
+            - 0.040923 * $eCorr * sin($gEarth - $mM)
+            - 0.034720 * sin($dM)
+            - 0.030383 * $eCorr * sin($gEarth + $mM)
+            + $deltaPsi
+        );
 
         // Standish/JPL Keplerian elements with secular rates per Julian century (T) + 3D projection
         $geoLon = function (
@@ -495,17 +487,12 @@ class KundaliEngine {
 
         $utHours = ($hour + $min / 60.0) - $tz;
         $jd = self::toJulianDay($year, $month, $day, $utHours);
-        $t = (($jd + 69.0 / 86400.0) - 2451545.0) / 36525.0;
+        $t = ($jd - 2451545.0) / 36525.0;
 
-        // Swiss Ephemeris Lahiri (Chitra Paksha) Apparent Ayanamsa (IAU 1976 Lieske precession + Nutation)
-        $omegaAy = deg2rad(self::normDeg(125.04452 - 1934.136261 * $t));
-        $lSunAy = deg2rad(self::normDeg(280.4665 + 36000.7698 * $t));
-        $lMoonAy = deg2rad(self::normDeg(218.3165 + 481267.8813 * $t));
-        $deltaPsiAy = (-17.20 * sin($omegaAy) - 1.32 * sin(2.0 * $lSunAy) - 0.23 * sin(2.0 * $lMoonAy) + 0.21 * sin(2.0 * $omegaAy)) / 3600.0;
-        $meanLahiri = 23.85709233 + (1.39697128 * $t) + (0.0003086 * $t * $t);
+        // Ayanamsa: Lahiri (~23°51'11" at J2000) vs KP (~23°45'11" at J2000)
         $ayanamsaDeg = ($ayanamsaType === 'KP')
-            ? ($meanLahiri - 0.10 + $deltaPsiAy)
-            : ($meanLahiri + $deltaPsiAy);
+            ? (23.753055 + ($t * 1.39697))
+            : (23.853055 + ($t * 1.39697));
 
         $tropNow = self::computeTropicalSnapshot($jd, $lat, $lng);
         $tropNext = self::computeTropicalSnapshot($jd + 0.02, $lat, $lng);
@@ -732,16 +719,16 @@ class KundaliEngine {
         $moonNakIdx = (int)floor($moonLon / $nakSpan) % 27;
         $moonOffset = fmod($moonLon, $nakSpan);
         $moonPada = (int)floor($moonOffset / ($nakSpan / 4.0)) + 1;
-        $nakRemFrac = max(0.0001, ($nakSpan - $moonOffset) / $nakSpan);
+        $nakRemFrac = max(0.0, ($nakSpan - $moonOffset) / $nakSpan);
 
-        // Vimshottari Dasha (exact timestamps + 5-level current chain: Dasha -> Bhukti -> Antaram -> Sookshma -> Prana)
+        // Vimshottari Dasha (365.2425 days/yr + exact timestamps + subPeriods + 5-level current chain)
         $utcTs = strtotime(sprintf('%04d-%02d-%02d %02d:%02d:00 UTC', $year, $month, $day, $hour, $min)) - (int)round($tz * 3600);
-        $secPerYear = 31557600.0; // 365.25 days (Standard Vedic Julian Year)
+        $secPerYear = 31556952.0; // 365.2425 days (Standard Gregorian Year matching KPService)
         $dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
         $startLord = self::NAKSHATRAS[$moonNakIdx]['lord'];
-        $startPos = array_search($startLord, $dashaOrder, true) ?: 0;
-        $balanceYearsFull = self::DASHA_YEARS[$startLord] * $nakRemFrac;
-        $balanceYears = round($balanceYearsFull, 2);
+        $startPos = array_search($startLord, $dashaOrder, true);
+        if ($startPos === false) $startPos = 0;
+        $balanceYears = round(self::DASHA_YEARS[$startLord] * $nakRemFrac, 2);
 
         $mahadashas = [];
         $cursorTs = (float)$utcTs;
@@ -752,7 +739,7 @@ class KundaliEngine {
         for ($i = 0; $i < 9; $i++) {
             $lord = $dashaOrder[($startPos + $i) % 9];
             $fullYears = (float)self::DASHA_YEARS[$lord];
-            $dur = ($i === 0) ? $balanceYearsFull : $fullYears;
+            $dur = ($i === 0) ? (self::DASHA_YEARS[$startLord] * $nakRemFrac) : $fullYears;
             $sTs = $cursorTs;
             $eTs = $cursorTs + ($dur * $secPerYear);
             $fullStartTs = ($i === 0) ? ($eTs - ($fullYears * $secPerYear)) : $sTs;
@@ -772,6 +759,7 @@ class KundaliEngine {
                 'fullStartTs' => (int)round($fullStartTs),
                 'startDate'   => gmdate('d-m-Y', (int)round($sTs + ($tz * 3600))),
                 'endDate'     => gmdate('d-m-Y', (int)round($eTs + ($tz * 3600))),
+                'subPeriods'  => self::buildDashaSubPeriods($lord, $fullStartTs, $eTs, 2, $tz),
             ];
             if ($nowUtcTs >= $item['startTs'] && $nowUtcTs <= $item['endTs']) {
                 $currentMahadasha = $lord;
@@ -1045,5 +1033,35 @@ class KundaliEngine {
                 'mahadashas'         => $mahadashas,
             ],
         ];
+    }
+
+    private static function buildDashaSubPeriods(string $parentLord, float $startTs, float $endTs, int $level, float $tz): array {
+        if ($level > 4) return [];
+        $dashaOrder = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
+        $startIdx = array_search($parentLord, $dashaOrder, true);
+        if ($startIdx === false) $startIdx = 0;
+
+        $totalSpan = $endTs - $startTs;
+        $cursor = $startTs;
+        $periods = [];
+
+        for ($i = 0; $i < 9; $i++) {
+            $subLord = $dashaOrder[($startIdx + $i) % 9];
+            $ratio = (float)(self::DASHA_YEARS[$subLord] ?? 7) / 120.0;
+            $subEnd = ($i === 8) ? $endTs : ($cursor + ($totalSpan * $ratio));
+            $periods[] = [
+                'lord'       => $subLord,
+                'lordTa'     => self::PLANET_LABELS[$subLord]['ta'] ?? $subLord,
+                'lordHi'     => self::PLANET_LABELS[$subLord]['hi'] ?? $subLord,
+                'level'      => $level,
+                'startTs'    => (int)round($cursor),
+                'endTs'      => (int)round($subEnd),
+                'startDate'  => gmdate('d-m-Y', (int)round($cursor + ($tz * 3600))),
+                'endDate'    => gmdate('d-m-Y', (int)round($subEnd + ($tz * 3600))),
+                'subPeriods' => $level < 4 ? self::buildDashaSubPeriods($subLord, $cursor, $subEnd, $level + 1, $tz) : [],
+            ];
+            $cursor = $subEnd;
+        }
+        return $periods;
     }
 }
